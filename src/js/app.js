@@ -29,6 +29,7 @@ import { lire, arreterLecture } from "./voix.js";
 import { sonBravo, sonErreur } from "./son.js";
 import { activerHorsConnexion, preparerInstallation } from "./installation.js";
 import { creerCiel } from "./ciel.js";
+import { montrerFond } from "./fonds.js";
 
 // Liste des matières : nom affiché, icône (emoji), couleur de la tuile
 // et "generer" = la fonction qui fabrique une question,
@@ -73,6 +74,11 @@ let minuteur = null; // délai en attente (passage à la question suivante, déb
 // Ciel animé (L'heure) : fabriqué la première fois qu'on en a besoin.
 let ciel = null;
 
+// Fond animé de l'activité (lettres, boulier...) ; null = pas de fond (accueil, L'heure).
+function choisirFond(id) {
+  montrerFond($("fond"), id);
+}
+
 function montrerCiel(oui) {
   document.body.classList.toggle("avec-ciel", oui);
   $("ciel").hidden = !oui;
@@ -109,6 +115,7 @@ function retourAccueil() {
   $("message-accueil").textContent = "";
   clearTimeout(minuteur);
   montrerCiel(false);
+  choisirFond(null);
   arreterLecture(); // ne lève jamais d'erreur : sans risque pour revenir à l'accueil
   // On retire l'étape ajoutée dans l'historique, pour que le « retour »
   // du téléphone, depuis l'accueil, se comporte normalement.
@@ -173,6 +180,8 @@ function afficherNiveaux(matiere) {
     }
     zone.appendChild(bouton);
   }
+  // L'heure n'a pas de fond : son ciel n'apparaît qu'une fois la partie lancée.
+  choisirFond(matiere.ciel ? null : matiere.id);
   afficherEcran("ecran-niveaux");
 }
 
@@ -187,6 +196,7 @@ function demarrer(matiere, niveau) {
   }
   // sansRepetition : jamais deux fois la même question de suite.
   questionSuivante = sansRepetition(() => matiere.generer(niveau));
+  choisirFond(matiere.ciel ? null : matiere.id);
   montrerCiel(Boolean(matiere.ciel));
   afficherEcran("ecran-jeu");
   poserQuestion();
@@ -431,6 +441,7 @@ function afficherAlbum() {
     case_.textContent = gagne ? sticker : "?";
     zone.appendChild(case_);
   });
+  choisirFond("album");
   afficherEcran("ecran-album");
 }
 
