@@ -9,6 +9,21 @@ import { MOTS } from "../donnees/mots.js";
 
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
+// Nom de chaque lettre, écrit pour que la voix le prononce bien.
+// Donner la lettre seule ne suffit pas : la voix lit "Y" comme le mot "y"
+// (donc "i"), et certaines voix lisent d'autres lettres comme un son ou un mot.
+export const NOMS_LETTRES = {
+  A: "a", B: "bé", C: "cé", D: "dé", E: "eu", F: "effe", G: "gé", H: "ache",
+  I: "i", J: "ji", K: "ka", L: "elle", M: "emme", N: "enne", O: "o", P: "pé",
+  Q: "cu", R: "erre", S: "esse", T: "té", U: "u", V: "vé", W: "double vé",
+  X: "ixe", Y: "i grec", Z: "zède",
+};
+
+/** Nom d'une lettre (majuscule ou minuscule) à faire dire par la voix. */
+export function nomLettre(lettre) {
+  return NOMS_LETTRES[lettre.toUpperCase()] ?? lettre;
+}
+
 // Choisit un élément au hasard dans un tableau.
 function auHasard(tableau, hasard) {
   return tableau[entierAleatoire(0, tableau.length - 1, hasard)];
@@ -28,8 +43,9 @@ export function genererLettre(niveau, hasard = Math.random) {
     return creerQuestion({
       consigne: "Trouve la même lettre",
       enonce: lettre,
-      aLire: `Trouve la lettre ${lettre}`,
+      aLire: `Trouve la lettre ${nomLettre(lettre)}`,
       bonneReponse: lettre,
+      reponseALire: nomLettre(lettre),
       distracteurs: autresLettres(lettre, 3, hasard),
       hasard,
     });
@@ -39,8 +55,9 @@ export function genererLettre(niveau, hasard = Math.random) {
     return creerQuestion({
       consigne: "Trouve la même lettre en minuscule",
       enonce: lettre,
-      aLire: `Trouve la lettre ${lettre} en minuscule`,
+      aLire: `Trouve la lettre ${nomLettre(lettre)} en minuscule`,
       bonneReponse: lettre.toLowerCase(),
+      reponseALire: nomLettre(lettre),
       distracteurs: autresLettres(lettre, 3, hasard).map((l) => l.toLowerCase()),
       hasard,
     });
@@ -54,6 +71,7 @@ export function genererLettre(niveau, hasard = Math.random) {
       cle: mot,
       aLire: `Par quelle lettre commence le mot ${mot} ?`,
       bonneReponse: initiale,
+      reponseALire: nomLettre(initiale),
       distracteurs: autresLettres(initiale, 3, hasard),
       hasard,
     });

@@ -285,9 +285,11 @@ function cliquer(choix, bouton) {
     const texte = question.dessins
       ? "La bonne réponse est en vert."
       : `La bonne réponse était ${question.bonneReponse}.`;
+    // À l'oral, on dit le nom de la réponse (ex. "i grec" et pas "Y", que la voix lit "i").
+    const texteLu = question.dessins ? texte : `La bonne réponse était ${question.reponseALire}.`;
     $("message-jeu").textContent = texte;
     montrerReponseTrouvee();
-    questionSuivanteApres(lire([texte, question.aLireTrouve]), 3000);
+    questionSuivanteApres(lire([texteLu, question.aLireTrouve]), 3000);
     return;
   }
 

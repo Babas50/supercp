@@ -26,6 +26,8 @@ export const ERREURS_MAX = 2;
  * - cle : ce qui identifie la question pour éviter les répétitions
  *         (par défaut, l'énoncé ; utile quand l'énoncé est juste "🔊")
  * - bonneReponse : la réponse attendue
+ * - reponseALire : facultatif, la bonne réponse telle que la voix doit la dire
+ *           (ex. "i grec" pour "Y") ; par défaut, la bonne réponse elle-même
  * - distracteurs : les mauvaises réponses proposées
  *
  * Les doublons sont supprimés : l'enfant ne voit jamais deux boutons identiques.
@@ -41,6 +43,7 @@ export function creerQuestion({
   illustration = "",
   dessins = null,
   bonneReponse,
+  reponseALire = String(bonneReponse),
   distracteurs,
   hasard = Math.random,
 }) {
@@ -69,6 +72,7 @@ export function creerQuestion({
     illustration,
     dessins,
     bonneReponse,
+    reponseALire,
     // Mélange : la bonne réponse n'est jamais toujours à la même place.
     choix: melanger([bonneReponse, ...mauvaises], hasard),
     desactives: new Set(), // réponses fausses déjà cliquées

@@ -1,7 +1,7 @@
 // Tests des activités Lettres, Chiffres et Mots.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { genererLettre, ALPHABET } from "../src/js/matieres/lettres.js";
+import { genererLettre, ALPHABET, NOMS_LETTRES, nomLettre } from "../src/js/matieres/lettres.js";
 import { genererChiffre } from "../src/js/matieres/chiffres.js";
 import { genererMot, motsProches, positionsVoyelles } from "../src/js/matieres/mots.js";
 import { MOTS } from "../src/js/donnees/mots.js";
@@ -60,6 +60,33 @@ test("lettres niveau 3 : la réponse est l'initiale du mot", () => {
   for (let k = 0; k < ESSAIS; k++) {
     const q = genererLettre(3);
     assert.equal(q.bonneReponse, q.cle[0].toUpperCase());
+  }
+});
+
+test("lettres : la voix dit « i grec » pour Y et « i » pour I", () => {
+  assert.equal(nomLettre("Y"), "i grec");
+  assert.equal(nomLettre("y"), "i grec");
+  assert.equal(nomLettre("I"), "i");
+  assert.equal(nomLettre("W"), "double vé");
+});
+
+test("lettres : chaque lettre a un nom, et deux lettres n'ont jamais le même nom", () => {
+  for (const l of ALPHABET) assert.ok(NOMS_LETTRES[l], `nom manquant pour ${l}`);
+  assert.equal(new Set(Object.values(NOMS_LETTRES)).size, ALPHABET.length);
+});
+
+test("lettres : la voix lit le nom de la lettre, jamais la lettre seule", () => {
+  for (const niveau of [1, 2]) {
+    for (let k = 0; k < ESSAIS; k++) {
+      const q = genererLettre(niveau);
+      const nom = NOMS_LETTRES[q.enonce];
+      assert.ok(q.aLire.includes(`lettre ${nom}`), q.aLire);
+      assert.equal(q.reponseALire, nom);
+    }
+  }
+  for (let k = 0; k < ESSAIS; k++) {
+    const q = genererLettre(3);
+    assert.equal(q.reponseALire, NOMS_LETTRES[q.bonneReponse]);
   }
 });
 
