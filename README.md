@@ -29,6 +29,7 @@ supercp/
 │       ├── son.js            ← sons de réussite et d'erreur
 │       ├── installation.js   ← bouton Installer et guide iPhone/iPad
 │       ├── ciel.js           ← ciel animé de L'heure (soleil, lune, coq)
+│       ├── fonds.js          ← fonds animés des autres activités (lettres, boulier...)
 │       ├── moteur/
 │       │   ├── question.js   ← règles d'une question et anti-triche
 │       │   ├── memory.js     ← règles du memory

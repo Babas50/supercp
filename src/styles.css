@@ -258,7 +258,8 @@ main {
 
 /* Respecte le réglage "réduire les animations" de l'appareil. */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  /* Sauf les fonds d'activité : eux restent visibles, mais figés (voir plus bas). */
+  *:not(.fond *) {
     animation: none !important;
   }
 
@@ -707,4 +708,377 @@ main {
     animation: none;
   }
   .ciel .troupe { transition: none; }
+}
+
+/* ---------- Fonds animés des activités (voir js/fonds.js) ---------- */
+
+/* Tout l'écran, derrière le jeu, jamais cliquable (comme le ciel de L'heure). */
+.fond {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size; /* cqw / cqh = largeur / hauteur de l'écran */
+}
+
+.fond > * {
+  position: absolute;
+}
+
+/* Avec un fond d'activité, le décor flottant de l'accueil est caché. */
+.avec-fond .decor {
+  display: none;
+}
+
+/* Les textes restent lisibles sur le décor : pastille blanche, comme pour L'heure. */
+.avec-fond main > section:not([hidden]) > p:not(:empty) {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0.2rem 0.9rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.88);
+}
+
+/* Particule : l'animation, sa durée et son départ sont donnés par fonds.js. */
+.f-p {
+  font-weight: bold;
+  will-change: transform, opacity;
+  animation: var(--k) var(--d, 24s) var(--e, linear) infinite;
+  animation-delay: var(--a, 0s);
+}
+
+/* Monte du bas vers le haut en se balançant (lettres, chiffres). */
+@keyframes f-monte {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  10% { opacity: var(--o, 0.22); }
+  25% { transform: translate(var(--s), -28cqh) rotate(8deg); }
+  50% { transform: translate(calc(var(--s) * -0.7), -55cqh) rotate(-6deg); }
+  75% { transform: translate(var(--s), -82cqh) rotate(6deg); }
+  90% { opacity: var(--o, 0.22); }
+  100% { transform: translate(0, -112cqh) rotate(0); opacity: 0; }
+}
+
+/* Sort d'un point (livre, haut-parleur) et s'envole en s'effaçant. */
+@keyframes f-envol {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  15% { opacity: var(--o, 0.5); }
+  100% { transform: translate(var(--s), -45cqh) scale(1.1); opacity: 0; }
+}
+
+/* Chiffres : boulier en bas de l'écran. */
+.f-boulier {
+  left: 4%;
+  right: 4%;
+  bottom: 3%;
+  height: 22cqh;
+  max-height: 9rem;
+  opacity: 0.55;
+}
+
+.f-tige {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: #c9a27a;
+}
+
+.f-perle {
+  position: absolute;
+  top: -0.55rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  animation: f-glisse 12s ease-in-out infinite;
+  animation-delay: var(--a);
+}
+
+@keyframes f-glisse {
+  0%, 8% { transform: translateX(0); }
+  22%, 58% { transform: translateX(var(--x)); }
+  72%, 100% { transform: translateX(0); }
+}
+
+/* Mots : livre ouvert d'où s'envolent des syllabes. */
+.f-livre {
+  left: 50%;
+  bottom: 0.5rem;
+  width: 13rem;
+  margin-left: -6.5rem;
+  opacity: 0.5;
+}
+
+.f-syllabe {
+  left: calc(50% - 1rem);
+  bottom: 3.5rem;
+  font-size: 1.7rem;
+}
+
+/* Phrases : page de cahier, un crayon écrit une ligne en cursive. */
+.f-cahier {
+  inset: 0;
+  opacity: 0.35;
+  background:
+    repeating-linear-gradient(transparent 0 23px, #a9c8f0 23px 24px),
+    linear-gradient(90deg, transparent 2.2rem, #f2a0a0 2.2rem 2.3rem, transparent 2.3rem);
+}
+
+.f-ecriture {
+  left: 6%;
+  width: 80%;
+  bottom: 1.6rem;
+  height: 2.6rem;
+  animation: f-ecrit 9s linear infinite;
+}
+
+.f-crayon {
+  left: calc(6% - 0.4rem);
+  bottom: 2.6rem;
+  font-size: 2.2rem;
+  opacity: 0.55;
+  animation: f-crayon 9s linear infinite;
+}
+
+@keyframes f-ecrit {
+  0% { clip-path: inset(0 100% 0 0); opacity: 0.55; }
+  70% { clip-path: inset(0 0 0 0); opacity: 0.55; }
+  90%, 100% { clip-path: inset(0 0 0 0); opacity: 0; }
+}
+
+@keyframes f-crayon {
+  0% { transform: translateX(0); }
+  70% { transform: translateX(80cqw); }
+  71%, 100% { transform: translateX(80cqw); opacity: 0; }
+}
+
+/* Additions : les pommes tombent dans le panier, « +1 » à chaque fois. */
+.f-panier {
+  left: 50%;
+  bottom: 0.6rem;
+  margin-left: -2.2rem;
+  font-size: 4.4rem;
+  opacity: 0.5;
+}
+
+.f-plus1 {
+  left: calc(50% + 2.6rem);
+  bottom: 4.5rem;
+  font-size: 1.6rem;
+  color: #1abc9c;
+}
+
+@keyframes f-tombe {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  8% { opacity: 0.5; }
+  70% { transform: translate(var(--s), calc(100cqh - 7.5rem)) rotate(160deg); opacity: 0.5; }
+  76%, 100% { transform: translate(var(--s), calc(100cqh - 7.5rem)) rotate(180deg); opacity: 0; }
+}
+
+@keyframes f-plus1 {
+  0%, 68% { opacity: 0; transform: translateY(0); }
+  76% { opacity: 0.6; }
+  96% { opacity: 0; transform: translateY(-2.5rem); }
+  100% { opacity: 0; }
+}
+
+/* Soustractions : un ballon s'échappe du bouquet, puis revient. */
+.f-bouquet {
+  right: 0;
+  bottom: 0;
+  width: 12rem;
+  height: 10rem;
+  transform-origin: 80% 100%;
+  animation: f-balance 6s ease-in-out infinite;
+}
+
+.f-ballon {
+  position: absolute;
+  width: 2.6rem;
+  height: 5.8rem;
+}
+
+@keyframes f-sauve {
+  0%, 62% { transform: translate(0, 0) rotate(0); opacity: 0.6; }
+  88% { transform: translate(var(--s), -80cqh) rotate(14deg); opacity: 0; }
+  89% { transform: translate(0, 0); opacity: 0; }
+  100% { opacity: 0.6; }
+}
+
+@keyframes f-balance {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+/* Anglais : Londres, le bus rouge qui traverse, les fanions qui ondulent. */
+.f-ville {
+  left: 0;
+  bottom: 0;
+  display: flex;
+  opacity: 0.25;
+}
+
+.f-ville svg {
+  flex: none;
+  width: 29rem; /* 4 x 29rem : couvre les écrans jusqu'à 116rem de large */
+}
+
+.f-bus {
+  left: 0;
+  bottom: 0.4rem;
+  width: 7.5rem;
+  opacity: 0.6;
+  animation: f-roule 18s linear infinite;
+}
+
+@keyframes f-roule {
+  from { transform: translateX(-10rem); }
+  to { transform: translateX(calc(100cqw + 2rem)); }
+}
+
+.f-fanions {
+  left: 0;
+  right: 0;
+  top: 3.6rem; /* juste sous la bande orange du titre */
+  display: flex;
+  justify-content: space-around;
+  opacity: 0.5;
+}
+
+.f-fanions svg {
+  width: 1.4rem;
+  transform-origin: 50% 0;
+  animation: f-fanion var(--d) ease-in-out infinite;
+  animation-delay: var(--a);
+}
+
+@keyframes f-fanion {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+/* Memory : cartes pâles, inclinées, qui se retournent lentement. */
+.f-carte {
+  width: 3.2rem;
+  height: 4.2rem;
+  opacity: 0.3;
+  transform-style: preserve-3d;
+  animation: f-retourne 14s ease-in-out infinite;
+  animation-delay: var(--a);
+}
+
+.f-carte b,
+.f-carte u {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 0.6rem;
+  font-size: 1.7rem;
+  text-decoration: none;
+  backface-visibility: hidden;
+}
+
+.f-carte b {
+  background: linear-gradient(135deg, #e84393, #9b59b6);
+}
+
+.f-carte u {
+  background: white;
+  border: 2px solid #e84393;
+  transform: rotateY(180deg);
+}
+
+@keyframes f-retourne {
+  0%, 40% { transform: rotateY(0) rotate(var(--r)); }
+  50%, 90% { transform: rotateY(180deg) rotate(calc(var(--r) * -1)); }
+  100% { transform: rotateY(360deg) rotate(var(--r)); }
+}
+
+/* Dictée : ondes douces et notes qui partent du haut-parleur. */
+.f-onde {
+  left: -9rem;
+  bottom: -9rem;
+  width: 18rem;
+  height: 18rem;
+  border: 3px solid #16a085;
+  border-radius: 50%;
+  animation: f-onde 4.5s ease-out infinite;
+  animation-delay: var(--a);
+}
+
+@keyframes f-onde {
+  0% { transform: scale(0.3); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+.f-hautparleur {
+  left: 0.6rem;
+  bottom: 0.5rem;
+  font-size: 2rem;
+  opacity: 0.45;
+}
+
+.f-note {
+  left: 2.5rem;
+  bottom: 2.5rem;
+  font-size: 1.8rem;
+  color: #16a085;
+}
+
+/* Formes : rond, carré, triangle... qui dérivent et tournent comme un mobile. */
+.f-forme {
+  opacity: 0.25;
+}
+
+@keyframes f-derive {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  50% { transform: translate(var(--s), -1.5rem) rotate(var(--r)); }
+}
+
+/* Jours et mois : les quatre saisons se succèdent (40 s le tour). */
+.f-saison {
+  inset: 0;
+  opacity: 0;
+  animation: f-saison 40s linear infinite;
+  animation-delay: var(--a);
+}
+
+.f-saison > * {
+  position: absolute;
+}
+
+@keyframes f-saison {
+  0% { opacity: 0; }
+  4%, 24% { opacity: 1; }
+  29%, 100% { opacity: 0; }
+}
+
+@keyframes f-chute {
+  0% { transform: translate(0, -3rem) rotate(0); opacity: 0; }
+  10% { opacity: 0.4; }
+  90% { opacity: 0.4; }
+  100% { transform: translate(var(--s), 105cqh) rotate(220deg); opacity: 0; }
+}
+
+/* Album : étincelles dorées qui scintillent. */
+.f-etincelle {
+  color: #f5b400;
+  animation: f-clignote var(--d) ease-in-out infinite;
+  animation-delay: var(--a);
+}
+
+@keyframes f-clignote {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50% { opacity: 0.75; transform: scale(1.1); }
+}
+
+/* Mouvement réduit : le décor reste visible mais immobile. Chaque élément est
+   figé à un moment différent de son animation (grâce aux départs décalés). */
+@media (prefers-reduced-motion: reduce) {
+  .fond * {
+    animation-play-state: paused !important;
+  }
 }
