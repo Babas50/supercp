@@ -25,7 +25,7 @@ import { genererHeure } from "./matieres/heure.js";
 import { genererForme } from "./matieres/formes.js";
 import { genererCalendrier } from "./matieres/calendrier.js";
 import { creerPartie, toucherCarte, cacherRatees } from "./moteur/memory.js";
-import { lire } from "./voix.js";
+import { lire, arreterLecture } from "./voix.js";
 import { sonBravo, sonErreur } from "./son.js";
 import { activerHorsConnexion, preparerInstallation } from "./installation.js";
 
@@ -93,11 +93,7 @@ function retourAccueil() {
   afficherEcran("ecran-accueil");
   $("message-accueil").textContent = "";
   clearTimeout(minuteur);
-  try {
-    window.speechSynthesis?.cancel(); // "?." : seulement si la synthèse vocale existe
-  } catch {
-    // Synthèse vocale capricieuse : sans importance pour revenir à l'accueil.
-  }
+  arreterLecture(); // ne lève jamais d'erreur : sans risque pour revenir à l'accueil
   // On retire l'étape ajoutée dans l'historique, pour que le « retour »
   // du téléphone, depuis l'accueil, se comporte normalement.
   if (etapeHistorique) {
@@ -237,6 +233,26 @@ function enregistrer(resultat) {
   if (gain.niveauDebloque) feter("🔓", `Bravo ! Le niveau ${gain.niveauDebloque} est débloqué !`);
 }
 
+// Réponse trouvée ou montrée : affiche l'énoncé complet s'il y en a un (ex. la phrase sans trou).
+function montrerReponseTrouvee() {
+  if (question.enonceTrouve) $("enonce").textContent = question.enonceTrouve;
+}
+
+/**
+ * Passe à la question suivante quand la lecture est finie, et au plus tôt
+ * après "delaiMin" ms. La lecture finit toujours (même si la voix est en panne).
+ * Rien ne se passe si l'enfant a quitté le jeu ou changé de question entre-temps.
+ */
+function questionSuivanteApres(lecture, delaiMin) {
+  const enCours = question;
+  const attente = new Promise((fini) => {
+    minuteur = setTimeout(fini, delaiMin);
+  });
+  Promise.all([lecture, attente]).then(() => {
+    if (question === enCours && !$("ecran-jeu").hidden) poserQuestion();
+  });
+}
+
 function cliquer(choix, bouton) {
   const resultat = repondre(question, choix);
   if (resultat.type === "ignore") return; // clic refusé par l'anti-triche
@@ -249,8 +265,8 @@ function cliquer(choix, bouton) {
     const bravo = BRAVOS[Math.floor(Math.random() * BRAVOS.length)];
     $("message-jeu").textContent = `${bravo} ⭐`;
     sonBravo();
-    lire(bravo);
-    minuteur = setTimeout(poserQuestion, 1500);
+    montrerReponseTrouvee();
+    questionSuivanteApres(lire([bravo, question.aLireTrouve]), 1500);
     return;
   }
 
@@ -270,8 +286,8 @@ function cliquer(choix, bouton) {
       ? "La bonne réponse est en vert."
       : `La bonne réponse était ${question.bonneReponse}.`;
     $("message-jeu").textContent = texte;
-    lire(texte);
-    minuteur = setTimeout(poserQuestion, 3000);
+    montrerReponseTrouvee();
+    questionSuivanteApres(lire([texte, question.aLireTrouve]), 3000);
     return;
   }
 

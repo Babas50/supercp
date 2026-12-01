@@ -14,7 +14,10 @@ export const ERREURS_MAX = 2;
 /**
  * Crée une question.
  * - enonce : le texte affiché (ex. "3 + 4")
- * - aLire : le texte lu à voix haute (par défaut, l'énoncé)
+ * - aLire : le texte lu à voix haute (par défaut, l'énoncé) ; peut être une liste
+ *           de morceaux lus avec un petit silence entre chacun
+ * - enonceTrouve, aLireTrouve : facultatifs, énoncé affiché et texte lu une fois
+ *           la réponse trouvée ou montrée (ex. la phrase complète)
  * - illustration : dessin SVG affiché sous l'énoncé (horloge, formes), facultatif
  * - dessins : facultatif, associe à une réponse le dessin SVG à montrer sur son bouton
  *             à la place du texte (ex. { orange: "<svg>…</svg>" } pour les couleurs)
@@ -30,6 +33,8 @@ export const ERREURS_MAX = 2;
 export function creerQuestion({
   enonce,
   aLire = enonce,
+  enonceTrouve = null,
+  aLireTrouve = null,
   consigne = "",
   cle = enonce,
   langue = "fr-FR",
@@ -56,6 +61,8 @@ export function creerQuestion({
   return {
     enonce,
     aLire,
+    enonceTrouve,
+    aLireTrouve,
     consigne,
     cle,
     langue,

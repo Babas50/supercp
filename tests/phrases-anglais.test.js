@@ -1,7 +1,7 @@
 // Tests des activités Phrases et Anglais.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { genererPhrase, phrasesMelangees } from "../src/js/matieres/phrases.js";
+import { genererPhrase, phrasesMelangees, morceauxAutourDuTrou } from "../src/js/matieres/phrases.js";
 import { genererAnglais, LANGUE_ANGLAIS } from "../src/js/matieres/anglais.js";
 import { PHRASES } from "../src/js/donnees/phrases.js";
 import { COULEURS, ANIMAUX, NOMBRES } from "../src/js/donnees/anglais.js";
@@ -110,6 +110,23 @@ test("phrases niveau 1 : remettre le mot dans le trou redonne la phrase", () => 
     const q = genererPhrase(1);
     assert.ok(q.enonce.replace("___", q.bonneReponse).endsWith(q.cle));
   }
+});
+
+test("phrases niveau 1 : la voix lit la phrase sans le mot, puis avec le mot une fois trouvé", () => {
+  for (let k = 0; k < ESSAIS; k++) {
+    const q = genererPhrase(1);
+    assert.ok(Array.isArray(q.aLire));
+    assert.equal(q.aLire.at(-1), "Quel mot manque ?");
+    for (const morceau of q.aLire) assert.ok(!morceau.includes(q.bonneReponse), morceau);
+    assert.equal(q.aLireTrouve, q.cle);
+    assert.ok(q.enonceTrouve.endsWith(q.cle));
+  }
+});
+
+test("morceauxAutourDuTrou : coupe autour du mot et retire la ponctuation seule", () => {
+  assert.deepEqual(morceauxAutourDuTrou("Le chat dort.", "chat"), ["Le", "dort."]);
+  assert.deepEqual(morceauxAutourDuTrou("Papa lit un livre.", "livre"), ["Papa lit un"]);
+  assert.deepEqual(morceauxAutourDuTrou("Le soleil brille.", "soleil"), ["Le", "brille."]);
 });
 
 test("phrasesMelangees : mêmes mots, ordre différent, point final gardé", () => {
