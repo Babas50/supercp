@@ -18,6 +18,12 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <!-- Décor animé du fond : purement décoratif (aria-hidden), derrière tout le
+         reste et jamais cliquable. Animé en CSS seulement (voir styles.css). -->
+    <div class="decor" aria-hidden="true">
+      <span>⭐</span><span>☁️</span><span>🎈</span><span>✨</span>
+      <span>🦋</span><span>☁️</span><span>⭐</span><span>🎈</span>
+    </div>
     <header class="entete">
       <h1>Super CP</h1>
       <p class="score" aria-live="polite">⭐ <span id="etoiles">0</span></p>

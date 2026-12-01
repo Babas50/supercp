@@ -52,3 +52,21 @@ test("distracteurs : différents de la bonne réponse, uniques et dans les borne
 test("niveau inconnu : erreur claire", () => {
   assert.throws(() => genererAddition(4), /Niveau inconnu/);
 });
+
+// Une opération "contient un zéro" si un nombre de l'énoncé ou le résultat vaut 0.
+function contientZero(q) {
+  return operandes(q.enonce).includes(0) || q.bonneReponse === 0;
+}
+
+for (const [nom, generer] of [["addition", genererAddition], ["soustraction", genererSoustraction]]) {
+  test(`${nom} : le zéro reste possible mais rare à chaque niveau`, () => {
+    for (const niveau of [1, 2, 3]) {
+      let avecZero = 0;
+      const tirages = 4000;
+      for (let k = 0; k < tirages; k++) if (contientZero(generer(niveau))) avecZero++;
+      const part = avecZero / tirages;
+      // Attendu : environ 10 %. Large marge pour que le test ne soit jamais capricieux.
+      assert.ok(part > 0.04 && part < 0.18, `niveau ${niveau} : ${Math.round(part * 100)} % avec zéro`);
+    }
+  });
+}

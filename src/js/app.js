@@ -71,18 +71,46 @@ let minuteur = null; // délai en attente (passage à la question suivante, déb
 
 // ---------- Navigation entre les écrans ----------
 
+// Vrai quand on a ajouté une étape dans l'historique du navigateur en quittant
+// l'accueil : le geste ou le bouton « retour » du téléphone ramène alors à
+// l'accueil au lieu de fermer l'appli.
+let etapeHistorique = false;
+
 function afficherEcran(id) {
   for (const ecran of document.querySelectorAll("main > section")) {
     ecran.hidden = ecran.id !== id;
   }
+  window.scrollTo(0, 0); // chaque écran commence en haut
+  if (id !== "ecran-accueil" && !etapeHistorique) {
+    history.pushState({ supercp: "activite" }, "");
+    etapeHistorique = true;
+  }
 }
 
 function retourAccueil() {
-  clearTimeout(minuteur);
-  window.speechSynthesis?.cancel(); // "?." : seulement si la synthèse vocale existe
-  $("message-accueil").textContent = "";
+  // D'abord afficher l'accueil : même si la suite échoue sur un appareil,
+  // l'enfant revient bien à l'accueil.
   afficherEcran("ecran-accueil");
+  $("message-accueil").textContent = "";
+  clearTimeout(minuteur);
+  try {
+    window.speechSynthesis?.cancel(); // "?." : seulement si la synthèse vocale existe
+  } catch {
+    // Synthèse vocale capricieuse : sans importance pour revenir à l'accueil.
+  }
+  // On retire l'étape ajoutée dans l'historique, pour que le « retour »
+  // du téléphone, depuis l'accueil, se comporte normalement.
+  if (etapeHistorique) {
+    etapeHistorique = false;
+    history.back();
+  }
 }
+
+// Geste ou bouton « retour » du téléphone : on revient à l'accueil.
+window.addEventListener("popstate", () => {
+  etapeHistorique = false;
+  if ($("ecran-accueil").hidden) retourAccueil();
+});
 
 // ---------- Écran d'accueil ----------
 

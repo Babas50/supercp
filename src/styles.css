@@ -211,10 +211,59 @@ main {
   animation: saut 0.5s;
 }
 
+/* ---------- Décor animé du fond ---------- */
+/* Quelques emoji pâles qui flottent doucement derrière l'écran.
+   - pointer-events: none : ils ne gênent jamais un clic ;
+   - opacité faible : le texte reste bien lisible ;
+   - seules "transform" et "opacity" sont animées : c'est le cas que les
+     téléphones savent animer sans ralentir. */
+.decor {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.decor span {
+  position: absolute;
+  bottom: -4rem;
+  font-size: var(--taille, 2.5rem);
+  opacity: 0;
+  animation: flotter var(--duree, 24s) linear infinite;
+  animation-delay: var(--attente, 0s);
+  will-change: transform, opacity;
+}
+
+/* Position, taille, vitesse et départ différents pour chaque emoji. */
+.decor span:nth-child(1) { left: 5%; --duree: 26s; --attente: 0s; }
+.decor span:nth-child(2) { left: 18%; --taille: 3.5rem; --duree: 34s; --attente: -12s; }
+.decor span:nth-child(3) { left: 32%; --duree: 28s; --attente: -5s; }
+.decor span:nth-child(4) { left: 47%; --taille: 2rem; --duree: 22s; --attente: -17s; }
+.decor span:nth-child(5) { left: 61%; --duree: 30s; --attente: -9s; }
+.decor span:nth-child(6) { left: 74%; --taille: 3rem; --duree: 36s; --attente: -24s; }
+.decor span:nth-child(7) { left: 86%; --taille: 2rem; --duree: 25s; --attente: -3s; }
+.decor span:nth-child(8) { left: 94%; --duree: 32s; --attente: -20s; }
+
+/* Monte du bas vers le haut de l'écran en se balançant un peu. */
+@keyframes flotter {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.22; }
+  25% { transform: translate(1.5rem, -28vh) rotate(8deg); }
+  50% { transform: translate(-1rem, -55vh) rotate(-6deg); }
+  75% { transform: translate(1rem, -82vh) rotate(6deg); }
+  90% { opacity: 0.22; }
+  100% { transform: translate(0, -110vh) rotate(0deg); opacity: 0; }
+}
+
 /* Respecte le réglage "réduire les animations" de l'appareil. */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
+  }
+
+  .decor {
+    display: none; /* pas de décor qui bouge pour ceux qui l'ont demandé */
   }
 }
 
