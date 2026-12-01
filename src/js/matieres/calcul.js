@@ -31,12 +31,30 @@ export function distracteursProches(bonne, max, combien = 3, hasard = Math.rando
   return [...resultat];
 }
 
+/**
+ * Probabilité qu'une opération contienne un zéro (0 + 4, 5 − 0, 3 − 3...).
+ * Avant, on tirait les nombres au hasard entre 0 et le maximum : au niveau 1,
+ * environ une opération sur deux contenait un zéro. On garde le zéro (il fait
+ * partie du programme du CP), mais il devient rare : environ 1 fois sur 10.
+ */
+export const PROBA_ZERO = 0.1;
+
 /** Crée une addition dont le résultat ne dépasse pas le maximum du niveau. */
 export function genererAddition(niveau, hasard = Math.random) {
   const max = maxDuNiveau(niveau);
-  const somme = entierAleatoire(1, max, hasard);
-  const a = entierAleatoire(0, somme, hasard);
-  const b = somme - a;
+  let a;
+  let b;
+  if (hasard() < PROBA_ZERO) {
+    // Cas rare : un des deux nombres vaut 0 (0 + 3 ou 3 + 0).
+    const n = entierAleatoire(1, max, hasard);
+    [a, b] = hasard() < 0.5 ? [0, n] : [n, 0];
+  } else {
+    // Cas normal : deux nombres d'au moins 1, donc une somme d'au moins 2.
+    const total = entierAleatoire(2, max, hasard);
+    a = entierAleatoire(1, total - 1, hasard);
+    b = total - a;
+  }
+  const somme = a + b;
   return creerQuestion({
     enonce: `${a} + ${b} = ?`,
     aLire: `Combien font ${a} plus ${b} ?`,
@@ -49,8 +67,17 @@ export function genererAddition(niveau, hasard = Math.random) {
 /** Crée une soustraction dont le résultat n'est jamais négatif. */
 export function genererSoustraction(niveau, hasard = Math.random) {
   const max = maxDuNiveau(niveau);
-  const a = entierAleatoire(1, max, hasard);
-  const b = entierAleatoire(0, a, hasard); // b ≤ a, donc a - b ≥ 0
+  let a;
+  let b;
+  if (hasard() < PROBA_ZERO) {
+    // Cas rare : on enlève 0 (4 − 0) ou on enlève tout (4 − 4 = 0).
+    a = entierAleatoire(1, max, hasard);
+    b = hasard() < 0.5 ? 0 : a;
+  } else {
+    // Cas normal : 0 < b < a, donc ni "− 0" ni résultat nul.
+    a = entierAleatoire(2, max, hasard);
+    b = entierAleatoire(1, a - 1, hasard);
+  }
   const difference = a - b;
   return creerQuestion({
     enonce: `${a} − ${b} = ?`,
