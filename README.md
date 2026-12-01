@@ -28,6 +28,7 @@ supercp/
 │       ├── voix.js           ← lecture à voix haute
 │       ├── son.js            ← sons de réussite et d'erreur
 │       ├── installation.js   ← bouton Installer et guide iPhone/iPad
+│       ├── ciel.js           ← ciel animé de L'heure (soleil, lune, coq)
 │       ├── moteur/
 │       │   ├── question.js   ← règles d'une question et anti-triche
 │       │   ├── memory.js     ← règles du memory
@@ -44,7 +45,7 @@ supercp/
 │           ├── phrases.js    ← mot manquant, phrase de l'image, ordre des mots
 │           ├── anglais.js    ← couleurs, animaux, nombres (voix anglaise)
 │           ├── dictee.js     ← mot ou phrase entendus, bonne orthographe
-│           ├── heure.js      ← horloge à aiguilles, matin et après-midi
+│           ├── heure.js      ← horloge à aiguilles, matin et après-midi (avec ciel.js)
 │           ├── formes.js     ← reconnaître et compter des formes
 │           └── calendrier.js ← jours de la semaine et mois
 ├── tests/                    ← tests unitaires

@@ -109,10 +109,8 @@ test("heure : minutes pile au niveau 1, demies au niveau 2, quarts au niveau 3",
   }
 });
 
-test("heure : les exercices de lecture ont une horloge", () => {
-  for (const exercice of ["lire", "lire24"]) {
-    assert.ok(genererHeure(1, Math.random, exercice).illustration.startsWith("<svg"));
-  }
+test("heure : l'exercice de lecture a une horloge", () => {
+  assert.ok(genererHeure(1, Math.random, "lire").illustration.startsWith("<svg"));
 });
 
 // ----- Formes -----

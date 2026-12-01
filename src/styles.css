@@ -498,3 +498,213 @@ main {
   display: block;
   margin: 0.4rem auto;
 }
+
+/* ---------- Ciel animé de L'heure (voir js/ciel.js) ---------- */
+
+/* Tout l'écran, derrière le jeu, jamais cliquable. */
+.ciel {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Avec le ciel, le décor flottant de l'appli est caché. */
+.avec-ciel .decor {
+  display: none;
+}
+
+/* Les textes du jeu restent lisibles sur le ciel, même la nuit. */
+.avec-ciel #ecran-jeu > p:not(:empty) {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0.2rem 0.9rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.88);
+}
+
+.ciel-couche {
+  position: absolute;
+  inset: 0;
+}
+.ciel-nuit { background: linear-gradient(#070d2b, #18245c 70%, #2b3a77); }
+.ciel-jour { background: linear-gradient(#2f8ff0, #7cc4ff 60%, #cdeeff); }
+.ciel-aube { background: linear-gradient(#3b4a8f, #d98aa0 55%, #ffc58a 80%, #ffe3a6); }
+.ciel-soir { background: linear-gradient(#2c2f6e, #c25b7a 55%, #ff9a5a 85%); }
+
+.ciel-etoiles {
+  position: absolute;
+  inset: 0;
+}
+
+.ciel-etoiles i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 6px white;
+  animation: scintille 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes scintille {
+  from { opacity: 0.25; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1.15); }
+}
+
+/* Soleil et lune : placés par le script (left et top en %), centrés sur ce point. */
+.ciel-astre {
+  position: absolute;
+  width: clamp(3.5rem, 13vmin, 7rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+
+.ciel-soleil {
+  background: radial-gradient(circle at 40% 40%, #fff6b0, #ffd23f 45%, #ffab1f);
+  box-shadow: 0 0 30px 12px rgb(255 205 60 / 0.65);
+}
+
+/* Rayons qui tournent doucement. */
+.ciel-soleil::before {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 214 70 / 0.55) 0 8deg, transparent 8deg 30deg);
+  mask: radial-gradient(circle, transparent 36%, black 37%, black 60%, transparent 61%);
+  animation: tourne 14s linear infinite;
+}
+
+@keyframes tourne {
+  to { rotate: 360deg; }
+}
+
+/* Croissant de lune : une ombre intérieure dessine le croissant. */
+.ciel-lune {
+  width: clamp(3rem, 11vmin, 6rem);
+  box-shadow: inset -0.9rem 0.5rem 0 0 #fff4c4;
+  filter: drop-shadow(0 0 10px rgb(255 244 196 / 0.6));
+  rotate: -20deg;
+}
+
+.ciel-sol {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 22vh;
+}
+
+/* La basse-cour, en bas à gauche. */
+.ciel-basse-cour {
+  position: absolute;
+  left: 0;
+  bottom: 1vh;
+  height: min(18vh, 9rem);
+  width: auto;
+  max-width: 100%;
+}
+
+.ciel .troupe { transition: translate 2.6s ease-out; }
+.ciel .troupe.dehors { translate: -110% 0; }
+.ciel .troupe.marche .animal { animation: pas 0.35s ease-in-out infinite alternate; }
+
+@keyframes pas {
+  to { translate: 0 -3px; }
+}
+
+.ciel .tete,
+.ciel .bec-bas,
+.ciel .picore {
+  transform-box: fill-box;
+}
+.ciel .tete { transform-origin: 30% 90%; transition: rotate 0.25s; }
+.ciel .coq.chante .tete { rotate: -22deg; }
+.ciel .bec-bas { transform-origin: 0 0; transition: rotate 0.2s; }
+.ciel .coq.chante .bec-bas { rotate: 30deg; }
+
+/* Les poules et les poussins picorent, chacun à son tour. */
+.ciel .picore {
+  transform-origin: 50% 100%;
+  animation: picore 2.4s ease-in-out infinite;
+}
+.ciel .picore.b { animation-delay: 0.8s; }
+.ciel .picore.c { animation-delay: 1.5s; }
+
+@keyframes picore {
+  0%, 70%, 100% { rotate: 0deg; }
+  80%, 90% { rotate: 24deg; }
+}
+
+/* La nuit, tout le monde dort : yeux fermés, pattes repliées, des « z ». */
+.ciel .ouvert,
+.ciel .ferme,
+.ciel .patte { transition: opacity 0.5s; }
+.ciel .ferme { opacity: 0; }
+.ciel .dort .ouvert,
+.ciel .dort .patte { opacity: 0; }
+.ciel .dort .ferme { opacity: 1; }
+.ciel .corps { transition: translate 0.8s; }
+.ciel .dort .corps { translate: 0 9px; }
+.ciel .dort .picore { animation: none; }
+
+.ciel .zzz {
+  opacity: 0;
+  font: bold 15px sans-serif;
+  fill: white;
+}
+.ciel .dort .zzz { animation: zzz 2.4s ease-out infinite; }
+
+@keyframes zzz {
+  0% { opacity: 0; translate: 0 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; translate: 10px -18px; }
+}
+
+/* Bulle « Cocorico ! » au-dessus du coq. */
+.ciel-bulle {
+  position: absolute;
+  left: min(14vh, 7rem);
+  bottom: calc(1vh + min(18vh, 9rem));
+  padding: 0.4rem 0.9rem;
+  border-radius: 1.1rem;
+  background: white;
+  color: #c0392b;
+  font-weight: bold;
+  font-size: 1.3rem;
+  box-shadow: 0 0.25rem 0 rgb(0 0 0 / 0.15);
+  opacity: 0;
+  scale: 0.4;
+  transform-origin: 0 100%;
+  transition: opacity 0.25s, scale 0.25s;
+}
+
+.ciel-bulle::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  bottom: -0.6rem;
+  border: 0.6rem solid transparent;
+  border-top-color: white;
+  border-bottom: 0;
+}
+
+.ciel-bulle.vue {
+  opacity: 1;
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ciel-etoiles i,
+  .ciel-soleil::before,
+  .ciel .picore,
+  .ciel .troupe.marche .animal,
+  .ciel .dort .zzz {
+    animation: none;
+  }
+  .ciel .troupe { transition: none; }
+}

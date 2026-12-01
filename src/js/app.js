@@ -28,6 +28,7 @@ import { creerPartie, toucherCarte, cacherRatees } from "./moteur/memory.js";
 import { lire, arreterLecture } from "./voix.js";
 import { sonBravo, sonErreur } from "./son.js";
 import { activerHorsConnexion, preparerInstallation } from "./installation.js";
+import { creerCiel } from "./ciel.js";
 
 // Liste des matières : nom affiché, icône (emoji), couleur de la tuile
 // et "generer" = la fonction qui fabrique une question,
@@ -42,7 +43,7 @@ const MATIERES = [
   { id: "anglais", nom: "Anglais", icone: "🇬🇧", couleur: "#9b59b6", generer: genererAnglais },
   { id: "memory", nom: "Memory", icone: "🃏", couleur: "#e84393", jeu: "memory" },
   { id: "dictee", nom: "Dictée", icone: "👂", couleur: "#16a085", generer: genererDictee },
-  { id: "heure", nom: "L'heure", icone: "🕒", couleur: "#d35400", generer: genererHeure },
+  { id: "heure", nom: "L'heure", icone: "🕒", couleur: "#d35400", generer: genererHeure, ciel: true },
   { id: "formes", nom: "Formes", icone: "🔺", couleur: "#2980b9", generer: genererForme },
   { id: "calendrier", nom: "Jours et mois", icone: "📅", couleur: "#8e44ad", generer: genererCalendrier },
 ];
@@ -69,6 +70,20 @@ let questionSuivante = null; // fonction qui donne la prochaine question
 let question = null; // question affichée
 let minuteur = null; // délai en attente (passage à la question suivante, déblocage)
 
+// Ciel animé (L'heure) : fabriqué la première fois qu'on en a besoin.
+let ciel = null;
+
+function montrerCiel(oui) {
+  document.body.classList.toggle("avec-ciel", oui);
+  $("ciel").hidden = !oui;
+  if (oui) {
+    ciel ??= creerCiel($("ciel"));
+    ciel.demarrer(); // chaque partie commence la nuit, avant le lever du soleil
+  } else if (ciel) {
+    ciel.arreter();
+  }
+}
+
 // ---------- Navigation entre les écrans ----------
 
 // Vrai quand on a ajouté une étape dans l'historique du navigateur en quittant
@@ -93,6 +108,7 @@ function retourAccueil() {
   afficherEcran("ecran-accueil");
   $("message-accueil").textContent = "";
   clearTimeout(minuteur);
+  montrerCiel(false);
   arreterLecture(); // ne lève jamais d'erreur : sans risque pour revenir à l'accueil
   // On retire l'étape ajoutée dans l'historique, pour que le « retour »
   // du téléphone, depuis l'accueil, se comporte normalement.
@@ -171,6 +187,7 @@ function demarrer(matiere, niveau) {
   }
   // sansRepetition : jamais deux fois la même question de suite.
   questionSuivante = sansRepetition(() => matiere.generer(niveau));
+  montrerCiel(Boolean(matiere.ciel));
   afficherEcran("ecran-jeu");
   poserQuestion();
 }
@@ -207,6 +224,8 @@ function poserQuestion() {
     zone.appendChild(bouton);
   }
   lire(question.aLire, question.langue);
+  // L'heure : le ciel avance jusqu'au moment de la journée de la question.
+  if (ciel && !$("ciel").hidden && question.moment !== undefined) ciel.allerA(question.moment);
 }
 
 function boutonsReponse() {
