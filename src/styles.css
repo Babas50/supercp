@@ -490,3 +490,11 @@ main {
 #confirmation-effacer {
   margin-top: 0.75rem;
 }
+
+/* Horloges dessinées dans les boutons (L'heure : « Montre 15 h »). */
+.reponse .horloge {
+  width: min(32vw, 8rem);
+  height: auto;
+  display: block;
+  margin: 0.4rem auto;
+}

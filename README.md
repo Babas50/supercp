@@ -44,7 +44,7 @@ supercp/
 │           ├── phrases.js    ← mot manquant, phrase de l'image, ordre des mots
 │           ├── anglais.js    ← couleurs, animaux, nombres (voix anglaise)
 │           ├── dictee.js     ← mot ou phrase entendus, bonne orthographe
-│           ├── heure.js      ← horloge à aiguilles
+│           ├── heure.js      ← horloge à aiguilles, matin et après-midi
 │           ├── formes.js     ← reconnaître et compter des formes
 │           └── calendrier.js ← jours de la semaine et mois
 ├── tests/                    ← tests unitaires
