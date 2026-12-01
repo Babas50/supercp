@@ -31,6 +31,18 @@ export function phrasesMelangees(phrase, combien = 3, hasard = Math.random) {
   return [...resultat];
 }
 
+/**
+ * Découpe une phrase autour du mot caché, pour la lire avec un silence
+ * à la place du mot : "Le chat dort." → ["Le", "dort."].
+ * Les morceaux qui ne contiennent que de la ponctuation sont retirés.
+ */
+export function morceauxAutourDuTrou(phrase, trou) {
+  return phrase
+    .split(trou)
+    .map((m) => m.trim())
+    .filter((m) => /[\p{L}\p{N}]/u.test(m));
+}
+
 export function genererPhrase(niveau, hasard = Math.random) {
   const { phrase, image, trou } = auHasard(PHRASES, hasard);
   if (niveau === 1) {
@@ -38,7 +50,11 @@ export function genererPhrase(niveau, hasard = Math.random) {
       consigne: "Quel mot manque ?",
       enonce: `${image} ${phrase.replace(trou, "___")}`,
       cle: phrase,
-      aLire: "Lis la phrase. Quel mot manque ?",
+      // Lue avec un silence à la place du mot, puis la consigne.
+      aLire: [...morceauxAutourDuTrou(phrase, trou), "Quel mot manque ?"],
+      // Une fois le mot trouvé : la phrase complète, à l'écran et à voix haute.
+      enonceTrouve: `${image} ${phrase}`,
+      aLireTrouve: phrase,
       bonneReponse: trou,
       distracteurs: troisAutres(PHRASES.map((p) => p.trou), trou, hasard),
       hasard,
