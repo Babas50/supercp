@@ -7,12 +7,18 @@ import {
   sauvegarder,
   niveauDebloque,
   reussitesManquantes,
-  stickersGagnes,
+  etatStickers,
+  etoilesAvantSticker,
+  etoilesParSticker,
+  medailles,
+  etoilesDuPalier,
+  enregistrerColoriage,
   enregistrerResultat,
   CLE_STOCKAGE,
   SEUIL_DEBLOCAGE,
   ETOILES_PAR_STICKER,
-  STICKERS,
+  ETOILES_PAR_MEDAILLE,
+  STICKERS_PAR_SERIE,
   reinitialiser,
   questionParent,
   reponseParentJuste,
@@ -97,17 +103,17 @@ test("réussir le dernier niveau n'annonce pas de niveau 4", () => {
 
 test("un sticker est gagné toutes les 5 étoiles", () => {
   let etat = jouer(etatInitial(), "additions", 1, Array(ETOILES_PAR_STICKER - 1).fill(BONNE));
-  assert.equal(stickersGagnes(etat).length, 0);
+  assert.equal(etatStickers(etat).total, 0);
   const r = enregistrerResultat(etat, "additions", 1, BONNE);
-  assert.equal(r.nouveauSticker, STICKERS[0]);
-  assert.deepEqual(stickersGagnes(r.etat), [STICKERS[0]]);
+  assert.deepEqual(r.nouveauSticker, { serie: 0, rang: 0 });
+  assert.equal(etatStickers(r.etat).total, 1);
 });
 
 test("un sticker gagné n'est jamais perdu, ni gagné deux fois", () => {
   // 5 étoiles (1 sticker), puis 3 erreurs (2 étoiles), puis 3 bonnes (5 étoiles).
   let etat = jouer(etatInitial(), "additions", 1, Array(5).fill(BONNE));
   etat = jouer(etat, "additions", 1, [MAUVAISE, MAUVAISE, MAUVAISE]);
-  assert.equal(stickersGagnes(etat).length, 1);
+  assert.equal(etatStickers(etat).total, 1);
   let nouveaux = 0;
   for (let k = 0; k < 3; k++) {
     const r = enregistrerResultat(etat, "additions", 1, BONNE);
@@ -115,12 +121,102 @@ test("un sticker gagné n'est jamais perdu, ni gagné deux fois", () => {
     etat = r.etat;
   }
   assert.equal(nouveaux, 0);
-  assert.equal(stickersGagnes(etat).length, 1);
+  assert.equal(etatStickers(etat).total, 1);
 });
 
-test("l'album ne dépasse pas le nombre de stickers existants", () => {
-  const etat = { ...etatInitial(), etoilesRecord: 10_000 };
-  assert.equal(stickersGagnes(etat).length, STICKERS.length);
+// Fait gagner des étoiles une par une jusqu'à "cible" (record compris).
+function monterJusqua(etat, cible) {
+  const gains = [];
+  while (etat.etoiles < cible) {
+    const r = enregistrerResultat(etat, "additions", 1, BONNE);
+    gains.push(r);
+    etat = r.etat;
+  }
+  return { etat, gains };
+}
+
+test("une série de stickers complète fait gagner un dessin, puis une nouvelle série commence", () => {
+  const prixSerie0 = STICKERS_PAR_SERIE * etoilesParSticker(0);
+  const { etat, gains } = monterJusqua(etatInitial(), prixSerie0);
+  const dessins = gains.filter((g) => g.nouveauDessin !== null);
+  assert.equal(dessins.length, 1);
+  assert.equal(dessins[0].nouveauDessin, 0);
+  // Le dessin arrive avec le dernier sticker de la série.
+  assert.deepEqual(dessins[0].nouveauSticker, { serie: 0, rang: STICKERS_PAR_SERIE - 1 });
+  assert.deepEqual(
+    { ...etatStickers(etat), seuilSuivant: undefined },
+    { total: STICKERS_PAR_SERIE, serie: 1, dansSerie: 0, seuilSuivant: undefined },
+  );
+});
+
+test("les séries suivantes demandent un peu plus d'étoiles par sticker, avec un maximum", () => {
+  assert.equal(etoilesParSticker(0), ETOILES_PAR_STICKER);
+  for (let serie = 1; serie < 50; serie++) {
+    assert.ok(etoilesParSticker(serie) >= etoilesParSticker(serie - 1));
+    assert.ok(etoilesParSticker(serie) <= 15);
+  }
+  assert.ok(etoilesParSticker(1) > etoilesParSticker(0));
+  // 2e série : le 1er sticker coûte plus cher que dans la 1re série.
+  const debut = STICKERS_PAR_SERIE * etoilesParSticker(0);
+  const etat = { ...etatInitial(), etoiles: debut, etoilesRecord: debut };
+  assert.equal(etoilesAvantSticker(etat), etoilesParSticker(1));
+});
+
+test("les séries continuent sans fin (on peut toujours gagner des stickers)", () => {
+  const etat = { ...etatInitial(), etoiles: 10_000, etoilesRecord: 10_000 };
+  const s = etatStickers(etat);
+  assert.ok(s.serie > 20);
+  assert.ok(s.dansSerie < STICKERS_PAR_SERIE);
+  assert.equal(s.total, s.serie * STICKERS_PAR_SERIE + s.dansSerie);
+  assert.ok(etoilesAvantSticker(etat) > 0);
+});
+
+test("prochain sticker : compte depuis les étoiles actuelles, même après des erreurs", () => {
+  let etat = jouer(etatInitial(), "additions", 1, Array(7).fill(BONNE)); // 1 sticker, 7 étoiles
+  assert.equal(etoilesAvantSticker(etat), 3);
+  etat = jouer(etat, "additions", 1, [MAUVAISE, MAUVAISE]); // 5 étoiles
+  assert.equal(etoilesAvantSticker(etat), 5);
+});
+
+test("à 100 étoiles : une médaille, le compteur repart de zéro", () => {
+  const { etat, gains } = monterJusqua(etatInitial(), ETOILES_PAR_MEDAILLE);
+  const annonces = gains.filter((g) => g.nouvelleMedaille !== null);
+  assert.equal(annonces.length, 1);
+  assert.equal(annonces[0].nouvelleMedaille, 1);
+  assert.equal(medailles(etat), 1);
+  assert.equal(etoilesDuPalier(etat), 0);
+  const plus = jouer(etat, "additions", 1, Array(37).fill(BONNE));
+  assert.equal(medailles(plus), 1);
+  assert.equal(etoilesDuPalier(plus), 37);
+  assert.equal(plus.etoiles, 137); // le total cumulé est conservé
+});
+
+test("une médaille n'est jamais perdue : les étoiles ne descendent pas sous le palier", () => {
+  let { etat } = monterJusqua(etatInitial(), 203);
+  etat = jouer(etat, "additions", 1, Array(10).fill(MAUVAISE));
+  assert.equal(etat.etoiles, 200);
+  assert.equal(medailles(etat), 2);
+  assert.equal(etoilesDuPalier(etat), 0);
+  // Remonter à 300 donne bien une 3e médaille, annoncée une seule fois.
+  const { gains } = monterJusqua(etat, 300);
+  assert.equal(gains.filter((g) => g.nouvelleMedaille !== null).length, 1);
+});
+
+test("ancienne sauvegarde : étoiles remontées au palier, coloriages ajoutés", () => {
+  const ancienne = { version: 1, etoiles: 95, etoilesRecord: 130, reussites: {} };
+  const etat = charger(fauxStockage({ [CLE_STOCKAGE]: JSON.stringify(ancienne) }));
+  assert.equal(etat.etoiles, 100);
+  assert.equal(medailles(etat), 1);
+  assert.deepEqual(etat.coloriages, {});
+  // 130 étoiles au record : la 1re série (40) et la 2e (56) sont finies.
+  assert.equal(etatStickers(etat).serie, 2);
+});
+
+test("les couleurs d'un dessin sont enregistrées sans toucher l'ancien état", () => {
+  const avant = etatInitial();
+  const apres = enregistrerColoriage(avant, 0, ["#e74c3c", null]);
+  assert.deepEqual(apres.coloriages, { 0: ["#e74c3c", null] });
+  assert.deepEqual(avant.coloriages, {});
 });
 
 test("enregistrerResultat ne modifie pas l'ancien état", () => {
@@ -137,7 +233,7 @@ test("reinitialiser efface la progression enregistrée", () => {
   const neuf = reinitialiser(stockage);
   assert.deepEqual(neuf, etatInitial());
   assert.deepEqual(charger(stockage), etatInitial());
-  assert.equal(stickersGagnes(neuf).length, 0);
+  assert.equal(etatStickers(neuf).total, 0);
   assert.equal(niveauDebloque(neuf, "additions", 2), false);
 });
 

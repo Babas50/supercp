@@ -4,7 +4,7 @@
 
 // IMPORTANT : changez ce numéro à chaque mise à jour de l'appli,
 // sinon les appareils garderont l'ancienne version en mémoire.
-const VERSION = "supercp-v11";
+const VERSION = "supercp-v12";
 
 // Liste des fichiers à garder sur l'appareil.
 const FICHIERS = [
@@ -35,6 +35,7 @@ const FICHIERS = [
   "./js/donnees/mots.js",
   "./js/donnees/phrases.js",
   "./js/donnees/anglais.js",
+  "./js/donnees/dessins.js",
   "./icones/icone-192.png",
   "./icones/icone-512.png",
   "./icones/apple-touch-icon.png",

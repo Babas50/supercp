@@ -33,11 +33,12 @@ supercp/
 │       ├── moteur/
 │       │   ├── question.js   ← règles d'une question et anti-triche
 │       │   ├── memory.js     ← règles du memory
-│       │   └── progression.js← étoiles, niveaux, stickers, sauvegarde
+│       │   └── progression.js← étoiles, médailles, niveaux, stickers, sauvegarde
 │       ├── donnees/
 │       │   ├── mots.js       ← liste des mots et images (à relire)
 │       │   ├── phrases.js    ← phrases et images (à relire)
-│       │   └── anglais.js    ← vocabulaire anglais (à relire)
+│       │   ├── anglais.js    ← vocabulaire anglais (à relire)
+│       │   └── dessins.js    ← dessins à colorier (une scène par série de stickers)
 │       └── matieres/
 │           ├── calcul.js     ← additions et soustractions
 │           ├── lettres.js    ← lettres
@@ -90,8 +91,22 @@ supercp/
 
 - 3 niveaux par matière. Le niveau 1 est ouvert ; le niveau suivant s'ouvre
   après 10 bonnes réponses au niveau d'avant.
-- Un sticker pour l'album toutes les 5 étoiles. Un sticker gagné n'est
-  jamais perdu.
+- **Médailles** : à 100 étoiles, une médaille 🏅 et le compteur d'étoiles
+  repart de zéro. En haut de l'écran : médailles, étoiles du palier en cours
+  et nombre total de stickers (📒). Une médaille n'est jamais perdue, et les
+  étoiles ne redescendent jamais sous le dernier palier.
+- **Stickers par séries** : chaque série de 8 stickers correspond à un dessin
+  (ferme, plage, forêt, espace, mare, dinosaures, puis on recommence).
+  Chaque sticker gagné fait apparaître un morceau du dessin (les autres sont
+  en pointillé). Série complète = dessin gagné, puis une nouvelle série
+  commence. Un sticker gagné n'est jamais perdu.
+- Prix d'un sticker : 5 étoiles dans la 1re série, puis 2 de plus à chaque
+  série (7, 9, 11...), 15 au maximum.
+- Les dessins gagnés restent dans « Mon album » : on peut les colorier à
+  l'écran ou les **imprimer** en A4 paysage (vierges ou avec le coloriage).
+- Réglages faciles à changer dans `src/js/moteur/progression.js` :
+  `STICKERS_PAR_SERIE`, `ETOILES_PAR_STICKER`, `ETOILES_EN_PLUS_PAR_SERIE`,
+  `ETOILES_PAR_STICKER_MAX`, `ETOILES_PAR_MEDAILLE`.
 
 ## Installer l'appli
 

@@ -7,13 +7,18 @@ import {
   niveauDebloque,
   reussitesManquantes,
   enregistrerResultat,
-  stickersGagnes,
+  etatStickers,
+  etoilesAvantSticker,
+  medailles,
+  etoilesDuPalier,
+  enregistrerColoriage,
   reinitialiser,
   questionParent,
   reponseParentJuste,
-  STICKERS,
-  ETOILES_PAR_STICKER,
+  STICKERS_PAR_SERIE,
+  ETOILES_PAR_MEDAILLE,
 } from "./moteur/progression.js";
+import { scenePourSerie, svgDessin } from "./donnees/dessins.js";
 import { genererAddition, genererSoustraction } from "./matieres/calcul.js";
 import { genererLettre } from "./matieres/lettres.js";
 import { genererChiffre } from "./matieres/chiffres.js";
@@ -244,7 +249,12 @@ function boutonsReponse() {
 
 function afficherEtoiles() {
   const score = document.querySelector(".score");
-  $("etoiles").textContent = progression.etoiles;
+  // Les médailles n'apparaissent qu'à partir de la première (100 étoiles).
+  const nbMedailles = medailles(progression);
+  $("score-medailles").hidden = nbMedailles === 0;
+  $("medailles").textContent = nbMedailles;
+  $("etoiles").textContent = etoilesDuPalier(progression);
+  $("total-stickers").textContent = etatStickers(progression).total;
   // Relance l'animation : on retire la classe, on force le navigateur
   // à recalculer (offsetWidth), puis on la remet.
   score.classList.remove("change");
@@ -258,7 +268,16 @@ function enregistrer(resultat) {
   progression = gain.etat;
   sauvegarder(window.localStorage, progression);
   afficherEtoiles();
-  if (gain.nouveauSticker) feter(gain.nouveauSticker, "Nouveau sticker pour ton album !");
+  if (gain.nouvelleMedaille) {
+    feter("🏅", `${ETOILES_PAR_MEDAILLE} étoiles : une médaille ! Les étoiles repartent de zéro.`);
+  }
+  if (gain.nouveauSticker) {
+    const { serie, rang } = gain.nouveauSticker;
+    feter(scenePourSerie(serie).elements[rang].sticker, "Nouveau sticker pour ton album !");
+  }
+  if (gain.nouveauDessin !== null) {
+    feter("🎨", `Bravo ! Tu as gagné le dessin « ${scenePourSerie(gain.nouveauDessin).titre} » ! Va le voir dans ton album.`);
+  }
   if (gain.niveauDebloque) feter("🔓", `Bravo ! Le niveau ${gain.niveauDebloque} est débloqué !`);
 }
 
@@ -422,28 +441,162 @@ function feter(image, texte) {
   setTimeout(() => fete.remove(), 2500);
 }
 
-// ---------- Album de stickers ----------
+// ---------- Album : stickers, dessin en cours, dessins gagnés ----------
+
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 function afficherAlbum() {
-  const gagnes = stickersGagnes(progression);
-  // Le prochain sticker arrive quand les étoiles actuelles atteignent le palier suivant.
-  const prochain = (gagnes.length + 1) * ETOILES_PAR_STICKER - progression.etoiles;
-  $("info-album").textContent =
-    gagnes.length < STICKERS.length
-      ? `${gagnes.length} sticker${gagnes.length > 1 ? "s" : ""} sur ${STICKERS.length}. Prochain sticker dans ${prochain} étoile${prochain > 1 ? "s" : ""} !`
-      : "Bravo, ton album est complet !";
+  const stickers = etatStickers(progression);
+  const nbMedailles = medailles(progression);
+
+  // Les totaux, bien visibles en haut de l'album.
+  $("totaux").innerHTML = "";
+  const totaux = [
+    `📒 ${pluriel(stickers.total, "sticker")}`,
+    `🎨 ${pluriel(stickers.serie, "dessin")}`,
+    `🏅 ${pluriel(nbMedailles, "médaille")}`,
+    `⭐ ${pluriel(progression.etoiles, "étoile")} en tout`,
+  ];
+  for (const texte of totaux) {
+    const case_ = document.createElement("span");
+    case_.className = "total";
+    case_.textContent = texte;
+    $("totaux").appendChild(case_);
+  }
+
+  // La série en cours et son dessin, qui se complète sticker après sticker.
+  const scene = scenePourSerie(stickers.serie);
+  $("titre-serie").textContent = `Dessin n° ${stickers.serie + 1} : ${scene.titre}`;
+  // SVG fabriqué par l'appli elle-même (donnees/dessins.js), donc sans risque.
+  $("dessin-en-cours").innerHTML = svgDessin(scene, stickers.dansSerie, STICKERS_PAR_SERIE);
+
   const zone = $("album");
   zone.innerHTML = "";
-  STICKERS.forEach((sticker, i) => {
+  scene.elements.slice(0, STICKERS_PAR_SERIE).forEach((element, i) => {
     const case_ = document.createElement("div");
-    const gagne = i < gagnes.length;
+    const gagne = i < stickers.dansSerie;
     case_.className = gagne ? "sticker" : "sticker cache";
-    case_.textContent = gagne ? sticker : "?";
+    case_.textContent = gagne ? element.sticker : "?";
+    case_.title = gagne ? element.nom : "";
     zone.appendChild(case_);
   });
+  const prochain = etoilesAvantSticker(progression);
+  const restants = STICKERS_PAR_SERIE - stickers.dansSerie;
+  $("info-album").textContent =
+    `Prochain sticker dans ${pluriel(prochain, "étoile")} ! ` +
+    `Encore ${pluriel(restants, "sticker")} pour gagner ce dessin.`;
+
+  // Les dessins déjà gagnés, en petit : on touche pour l'ouvrir.
+  const galerie = $("galerie");
+  galerie.innerHTML = "";
+  for (let serie = 0; serie < stickers.serie; serie++) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "miniature";
+    const titre = scenePourSerie(serie).titre;
+    bouton.innerHTML = svgDessin(scenePourSerie(serie), STICKERS_PAR_SERIE, STICKERS_PAR_SERIE);
+    const legende = document.createElement("span");
+    legende.textContent = `n° ${serie + 1} : ${titre}`;
+    bouton.appendChild(legende);
+    poserCouleurs(bouton.querySelector("svg"), progression.coloriages[serie]);
+    bouton.addEventListener("click", () => afficherDessin(serie));
+    galerie.appendChild(bouton);
+  }
+  $("info-galerie").textContent =
+    stickers.serie === 0 ? "Complète ta série de stickers pour gagner ton premier dessin !" : "";
+
   choisirFond("album");
   afficherEcran("ecran-album");
 }
+
+// ---------- Coloriage à l'écran ----------
+
+const COULEURS = [
+  "#e74c3c", "#ff7a59", "#f39c12", "#f1c40f", "#2ecc71", "#27ae60",
+  "#74b9ff", "#2980b9", "#9b59b6", "#fd79a8", "#a0522d", "#7f8c8d",
+  "#2d2a32", "#ffffff",
+];
+
+let dessinOuvert = null; // numéro du dessin gagné affiché (série)
+let couleurChoisie = COULEURS[0];
+
+// Les zones qu'on peut colorier, toujours dans le même ordre (pour les retrouver).
+function zonesColoriables(svg) {
+  return [...svg.querySelectorAll("path, circle, ellipse, rect")].filter(
+    (forme) => !forme.classList.contains("trait") && !forme.classList.contains("plein"),
+  );
+}
+
+function poserCouleurs(svg, couleurs = []) {
+  zonesColoriables(svg).forEach((zone, i) => {
+    zone.style.fill = couleurs[i] ?? "";
+  });
+}
+
+function couleursDuDessin(svg) {
+  return zonesColoriables(svg).map((zone) => zone.style.fill || null);
+}
+
+// La palette : un bouton rond par couleur (le blanc sert de gomme).
+for (const couleur of COULEURS) {
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.className = "couleur";
+  bouton.style.background = couleur;
+  bouton.setAttribute("role", "radio");
+  bouton.setAttribute("aria-label", couleur === "#ffffff" ? "Gomme (blanc)" : `Couleur ${couleur}`);
+  if (couleur === "#ffffff") bouton.textContent = "🧽";
+  bouton.addEventListener("click", () => {
+    couleurChoisie = couleur;
+    for (const b of $("palette").children) b.setAttribute("aria-checked", String(b === bouton));
+  });
+  $("palette").appendChild(bouton);
+}
+$("palette").firstElementChild.setAttribute("aria-checked", "true");
+
+function afficherDessin(serie) {
+  dessinOuvert = serie;
+  const scene = scenePourSerie(serie);
+  $("titre-dessin").textContent = `🎨 ${scene.titre} : touche une zone pour la colorier`;
+  $("coloriage").innerHTML = svgDessin(scene, STICKERS_PAR_SERIE, STICKERS_PAR_SERIE);
+  poserCouleurs($("coloriage").querySelector("svg"), progression.coloriages[serie]);
+  afficherEcran("ecran-dessin");
+}
+
+function enregistrerCouleurs() {
+  const svg = $("coloriage").querySelector("svg");
+  progression = enregistrerColoriage(progression, dessinOuvert, couleursDuDessin(svg));
+  sauvegarder(window.localStorage, progression);
+}
+
+$("coloriage").addEventListener("click", (evenement) => {
+  const svg = $("coloriage").querySelector("svg");
+  const zone = evenement.target;
+  if (!svg || !zonesColoriables(svg).includes(zone)) return;
+  zone.style.fill = couleurChoisie === "#ffffff" ? "" : couleurChoisie;
+  enregistrerCouleurs();
+});
+
+$("effacer-couleurs").addEventListener("click", () => {
+  poserCouleurs($("coloriage").querySelector("svg"), []);
+  enregistrerCouleurs();
+});
+
+$("retour-album").addEventListener("click", afficherAlbum);
+
+// ---------- Impression A4 ----------
+// On prépare une page à part (#impression), la seule visible à l'impression.
+
+function imprimer(avecCouleurs) {
+  const scene = scenePourSerie(dessinOuvert);
+  const page = $("impression");
+  page.innerHTML = `<p class="impression-titre">${scene.titre}</p>` + svgDessin(scene, STICKERS_PAR_SERIE, STICKERS_PAR_SERIE);
+  if (avecCouleurs) poserCouleurs(page.querySelector("svg"), progression.coloriages[dessinOuvert]);
+  window.print();
+}
+
+$("imprimer-vierge").addEventListener("click", () => imprimer(false));
+$("imprimer-colorie").addEventListener("click", () => imprimer(true));
 
 afficherEtoiles();
 

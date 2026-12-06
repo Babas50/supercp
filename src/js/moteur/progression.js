@@ -10,15 +10,30 @@ export const CLE_STOCKAGE = "supercp-progression";
 // Nombre de bonnes réponses à un niveau pour débloquer le niveau suivant.
 export const SEUIL_DEBLOCAGE = 10;
 
-// Un nouveau sticker tous les ÉTOILES_PAR_STICKER étoiles.
-export const ETOILES_PAR_STICKER = 5;
+// ---------- Stickers et dessins à colorier ----------
+// Les stickers se gagnent par SÉRIES. Chaque série correspond à un dessin
+// (voir donnees/dessins.js) : chaque sticker gagné fait apparaître un élément
+// du dessin. Série complète = dessin gagné, puis une nouvelle série commence.
 
-// L'album : des images (emoji) dans l'ordre où on les gagne.
-export const STICKERS = [
-  "🐶", "🐱", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯",
-  "🦁", "🐮", "🐷", "🐸", "🐵", "🐔", "🐧", "🦉",
-  "🦄", "🐙", "🦋", "🐢", "🐬", "🦖", "🚀", "🌈",
-];
+// Nombre de stickers dans une série (8 au maximum : un dessin a 8 éléments).
+export const STICKERS_PAR_SERIE = 8;
+
+// Étoiles pour un sticker : 5 dans la 1re série, puis 2 de plus à chaque
+// série, sans dépasser ETOILES_PAR_STICKER_MAX. Les séries suivantes demandent
+// donc un peu plus d'efforts. "serie" commence à 0.
+export const ETOILES_PAR_STICKER = 5;
+export const ETOILES_EN_PLUS_PAR_SERIE = 2;
+export const ETOILES_PAR_STICKER_MAX = 15;
+
+export function etoilesParSticker(serie) {
+  return Math.min(ETOILES_PAR_STICKER + ETOILES_EN_PLUS_PAR_SERIE * serie, ETOILES_PAR_STICKER_MAX);
+}
+
+// ---------- Médailles ----------
+// Toutes les 100 étoiles, une médaille 🏅 : le compteur d'étoiles repart de zéro
+// pour un nouveau palier. Une médaille n'est jamais perdue, et les étoiles ne
+// redescendent jamais sous le dernier palier atteint.
+export const ETOILES_PAR_MEDAILLE = 100;
 
 /** Progression d'un enfant qui commence. */
 export function etatInitial() {
@@ -27,6 +42,7 @@ export function etatInitial() {
     etoiles: 0, // étoiles actuelles (montent et descendent)
     etoilesRecord: 0, // plus haut total atteint (ne descend jamais)
     reussites: {}, // ex. { additions: { 1: 12, 2: 3 } } = bonnes réponses par niveau
+    coloriages: {}, // ex. { 0: ["#e74c3c", null, ...] } = couleurs posées sur le dessin n° 0
   };
 }
 
@@ -41,7 +57,10 @@ export function charger(stockage) {
     if (!texte) return etatInitial();
     const donnees = JSON.parse(texte); // JSON : format texte pour ranger des objets
     if (donnees?.version !== 1) return etatInitial();
-    return { ...etatInitial(), ...donnees };
+    const etat = { ...etatInitial(), ...donnees };
+    // Les étoiles ne descendent jamais sous le dernier palier de médaille.
+    etat.etoiles = Math.max(etat.etoiles, plancherEtoiles(etat));
+    return etat;
   } catch {
     return etatInitial();
   }
@@ -73,24 +92,69 @@ export function reussitesManquantes(etat, matiere, niveau) {
   return Math.max(0, SEUIL_DEBLOCAGE - reussitesNiveau(etat, matiere, niveau - 1));
 }
 
-/** Les stickers déjà gagnés (ils restent gagnés même si les étoiles baissent). */
-export function stickersGagnes(etat) {
-  const nombre = Math.floor(etat.etoilesRecord / ETOILES_PAR_STICKER);
-  return STICKERS.slice(0, nombre);
+/** Nombre de médailles gagnées (une toutes les 100 étoiles, jamais perdue). */
+export function medailles(etat) {
+  return Math.floor(etat.etoilesRecord / ETOILES_PAR_MEDAILLE);
+}
+
+/** Les étoiles ne peuvent pas redescendre sous ce nombre (dernier palier atteint). */
+export function plancherEtoiles(etat) {
+  return medailles(etat) * ETOILES_PAR_MEDAILLE;
+}
+
+/** Étoiles du palier en cours, de 0 à 99 : c'est le compteur affiché à côté des médailles. */
+export function etoilesDuPalier(etat) {
+  return Math.max(0, etat.etoiles - plancherEtoiles(etat));
+}
+
+/**
+ * Où en sont les stickers, d'après le plus haut total d'étoiles atteint
+ * (un sticker gagné n'est donc jamais perdu). Renvoie :
+ * - total : nombre de stickers gagnés depuis le début
+ * - serie : numéro de la série en cours (0, 1, 2...) = nombre de dessins gagnés
+ * - dansSerie : stickers déjà gagnés dans la série en cours (0 à STICKERS_PAR_SERIE - 1)
+ * - seuilSuivant : total d'étoiles à atteindre pour le prochain sticker
+ */
+export function etatStickers(etat) {
+  let serie = 0;
+  let debutSerie = 0; // étoiles nécessaires pour commencer la série en cours
+  for (;;) {
+    const fin = debutSerie + STICKERS_PAR_SERIE * etoilesParSticker(serie);
+    if (etat.etoilesRecord < fin) break;
+    debutSerie = fin;
+    serie++;
+  }
+  const prix = etoilesParSticker(serie);
+  const dansSerie = Math.floor((etat.etoilesRecord - debutSerie) / prix);
+  return {
+    total: serie * STICKERS_PAR_SERIE + dansSerie,
+    serie,
+    dansSerie,
+    seuilSuivant: debutSerie + (dansSerie + 1) * prix,
+  };
+}
+
+/** Combien d'étoiles il faut encore gagner pour le prochain sticker. */
+export function etoilesAvantSticker(etat) {
+  return etatStickers(etat).seuilSuivant - etat.etoiles;
 }
 
 /**
  * Enregistre le résultat d'une réponse et dit ce qui vient d'être gagné.
- * Renvoie { etat, nouveauSticker, niveauDebloque } :
+ * Renvoie { etat, nouveauSticker, nouveauDessin, nouvelleMedaille, niveauDebloque } :
  * - etat : la nouvelle progression (l'ancienne n'est pas modifiée)
- * - nouveauSticker : l'emoji gagné, ou null
+ * - nouveauSticker : { serie, rang } du sticker gagné (rang 0 à 7 dans la série), ou null
+ * - nouveauDessin : numéro de la série qui vient d'être complétée (dessin gagné), ou null
+ * - nouvelleMedaille : nombre de médailles si une médaille vient d'être gagnée, sinon null
  * - niveauDebloque : le numéro du niveau qui vient de s'ouvrir, ou null
  */
 export function enregistrerResultat(etat, matiere, niveau, resultat, niveauMax = 3) {
-  const stickersAvant = stickersGagnes(etat).length;
+  const stickersAvant = etatStickers(etat);
+  const medaillesAvant = medailles(etat);
   const niveauSuivantAvant = niveauDebloque(etat, matiere, niveau + 1);
 
-  const etoiles = ajouterEtoiles(etat.etoiles, resultat.etoiles);
+  // Jamais sous le dernier palier de médaille.
+  const etoiles = Math.max(ajouterEtoiles(etat.etoiles, resultat.etoiles), plancherEtoiles(etat));
   // Copie de l'objet "reussites" pour ne pas modifier l'ancien état.
   const reussites = { ...etat.reussites, [matiere]: { ...etat.reussites[matiere] } };
   if (resultat.type === "bonne") {
@@ -104,19 +168,34 @@ export function enregistrerResultat(etat, matiere, niveau, resultat, niveauMax =
     reussites,
   };
 
-  const stickers = stickersGagnes(nouvelEtat);
+  const stickers = etatStickers(nouvelEtat);
+  const medaillesApres = medailles(nouvelEtat);
   const vientDOuvrir =
     niveau < niveauMax && !niveauSuivantAvant && niveauDebloque(nouvelEtat, matiere, niveau + 1);
 
   return {
     etat: nouvelEtat,
-    nouveauSticker: stickers.length > stickersAvant ? stickers[stickers.length - 1] : null,
+    // Un seul sticker à la fois en pratique (1 étoile par bonne réponse) :
+    // on annonce le dernier gagné.
+    nouveauSticker:
+      stickers.total > stickersAvant.total
+        ? (stickers.dansSerie > 0
+          ? { serie: stickers.serie, rang: stickers.dansSerie - 1 }
+          : { serie: stickers.serie - 1, rang: STICKERS_PAR_SERIE - 1 })
+        : null,
+    nouveauDessin: stickers.serie > stickersAvant.serie ? stickers.serie - 1 : null,
+    nouvelleMedaille: medaillesApres > medaillesAvant ? medaillesApres : null,
     niveauDebloque: vientDOuvrir ? niveau + 1 : null,
   };
 }
 
+/** Enregistre les couleurs posées à l'écran sur un dessin gagné (renvoie un nouvel état). */
+export function enregistrerColoriage(etat, serie, couleurs) {
+  return { ...etat, coloriages: { ...etat.coloriages, [serie]: [...couleurs] } };
+}
+
 /**
- * Efface toute la progression (étoiles, niveaux, stickers) et renvoie un état neuf.
+ * Efface toute la progression (étoiles, niveaux, stickers, dessins) et renvoie un état neuf.
  * L'information "appli installée" n'est pas touchée : elle est rangée ailleurs.
  */
 export function reinitialiser(stockage) {
