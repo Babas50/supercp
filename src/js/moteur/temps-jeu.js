@@ -136,7 +136,7 @@ export function nouvelleSerie(parfaitePossible = true) {
 
 /**
  * Compte un résultat d'exercice dans la série. "type" est celui du moteur :
- * - "bonne"   : exercice terminé (bonne réponse, paire, lettre tracée)
+ * - "bonne"   : exercice terminé (bonne réponse, paire)
  * - "revelee" : exercice terminé, mais la réponse a été montrée (erreur)
  * - "mauvaise": erreur, l'exercice continue
  * Renvoie { serie, minutes } : minutes > 0 quand la série vient d'être terminée

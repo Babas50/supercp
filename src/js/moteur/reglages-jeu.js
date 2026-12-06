@@ -2,7 +2,7 @@
 // Tout ce qui se règle est ici, dans un seul fichier. Changer une valeur ici suffit.
 
 // Une SÉRIE = ce nombre d'exercices terminés d'affilée dans une même activité
-// (une question finie, une paire trouvée au memory, une lettre tracée).
+// (une question finie, une paire trouvée au memory).
 // Quitter l'activité recommence la série à zéro.
 export const EXERCICES_PAR_SERIE = 15;
 

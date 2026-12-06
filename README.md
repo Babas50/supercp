@@ -2,7 +2,7 @@
 
 Application d'apprentissage pour les enfants de CP : lettres, chiffres, mots,
 phrases, additions, soustractions, anglais, memory, dictée, heure, formes,
-jours et mois, écriture au stylet. Fun, colorée, avec niveaux de difficulté et récompenses.
+jours et mois. Fun, colorée, avec niveaux de difficulté et récompenses.
 
 Elle fonctionne dans un navigateur et s'**installe** sur Android, iPhone,
 iPad, tablettes et PC Windows (technologie PWA), puis marche sans connexion.
@@ -31,22 +31,18 @@ supercp/
 │       ├── installation.js   ← bouton Installer et guide iPhone/iPad
 │       ├── ciel.js           ← ciel animé de L'heure (soleil, lune, coq)
 │       ├── fonds.js          ← fonds animés des autres activités (lettres, boulier...)
-│       ├── ecriture.js       ← écran d'écriture au stylet (tracé, un seul contact)
 │       ├── jeu-pouki.js      ← cadre intégré du jeu Pouki
 │       ├── moteur/
 │       │   ├── question.js   ← règles d'une question et anti-triche
 │       │   ├── memory.js     ← règles du memory
 │       │   ├── progression.js← étoiles, médailles, niveaux, stickers, sauvegarde
-│       │   ├── trace.js      ← vérification d'un tracé (sens, ordre, tolérance)
-│       │   ├── reglages-ecriture.js ← réglages de l'écriture (tolérance, paume...)
 │       │   ├── temps-jeu.js  ← temps de jeu gagné, plafond du jour, séries
 │       │   └── reglages-jeu.js ← barème du temps de jeu (minutes par série...)
 │       ├── donnees/
 │       │   ├── mots.js       ← liste des mots et images (à relire)
 │       │   ├── phrases.js    ← phrases et images (à relire)
 │       │   ├── anglais.js    ← vocabulaire anglais (à relire)
-│       │   ├── dessins.js    ← dessins à colorier (une scène par série de stickers)
-│       │   └── cursive.js    ← modèles des lettres cursives et mots (à relire)
+│       │   └── dessins.js    ← dessins à colorier (une scène par série de stickers)
 │       └── matieres/
 │           ├── calcul.js     ← additions et soustractions
 │           ├── lettres.js    ← lettres
@@ -57,8 +53,7 @@ supercp/
 │           ├── dictee.js     ← mot ou phrase entendus, bonne orthographe
 │           ├── heure.js      ← horloge à aiguilles, matin et après-midi (avec ciel.js)
 │           ├── formes.js     ← reconnaître et compter des formes
-│           ├── calendrier.js ← jours de la semaine et mois
-│           └── ecriture.js   ← lettres et mots à tracer
+│           └── calendrier.js ← jours de la semaine et mois
 ├── tests/                    ← tests unitaires
 ├── eslint.config.js          ← règles du linter
 ├── package.json              ← nom du projet, commandes, dépendances
@@ -125,8 +120,8 @@ avec la flèche retour et la maison habituelles. Il marche sans connexion.
 
 - L'enfant **gagne des minutes de jeu** : série de 15 exercices terminée
   dans une activité = 2 min, série sans erreur = 3 min (au lieu de 2),
-  dessin à colorier gagné = 4 min en plus. Un exercice = une question finie,
-  une paire au memory (pas de série parfaite au memory) ou une lettre tracée.
+  dessin à colorier gagné = 4 min en plus. Un exercice = une question finie ou
+  une paire au memory (pas de série parfaite au memory).
   Quitter l'activité recommence la série.
 - Départ à 0 minute. Le temps non utilisé est gardé sur l'appareil.
 - Pendant le jeu, un **chronomètre** décompte (seulement quand l'appli est à
@@ -139,29 +134,6 @@ avec la flèche retour et la maison habituelles. Il marche sans connexion.
 - Effacer la progression remet aussi le temps gagné à zéro (le plafond est gardé).
 - La progression du jeu Pouki est enregistrée par le jeu lui-même sur l'appareil,
   et elle est partagée avec la version en ligne du jeu (même site github.io).
-
-## Écriture au stylet
-
-Activité « ✍️ Écriture » : l'enfant trace une lettre ou un mot en cursive sur
-un modèle en pointillé, avec un stylet capacitif (stylet « universel » à
-pointe ronde) ou le doigt.
-
-- Niveau 1 : i, u, t, l, e, c, o, a. Niveau 2 : toutes les lettres.
-  Niveau 3 : petits mots attachés (il, lune, papa...).
-- Tracé guidé, pas de reconnaissance d'écriture libre : le trait doit partir
-  du point vert, suivre la flèche (bon sens), passer par le modèle et aller
-  jusqu'au bout. Les traits se font dans l'ordre (numéros : le point du i
-  et la barre du t après le reste).
-- Trait raté : message doux, l'enfant recommence ce trait. Aucune étoile
-  n'est retirée. Après 3 essais ratés, l'appli montre le geste ; la lettre
-  ne rapporte alors pas d'étoile. Lettre ou mot fini = +1 étoile.
-- Un seul contact suivi : la paume (contact large) et un second doigt sont
-  ignorés ; pas de défilement, de zoom ni de menu pendant le tracé.
-- Tous les réglages (tolérance par niveau, détection de la paume, taille
-  des lettres) sont dans `src/js/moteur/reglages-ecriture.js`. Si l'enfant
-  échoue trop sur des tracés corrects, augmenter `TOLERANCE_PX`.
-- Les modèles des lettres sont dans `src/js/donnees/cursive.js` : à relire
-  par un adulte (forme, sens et ordre des traits appris en classe).
 
 ## Navigation
 
