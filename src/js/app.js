@@ -100,7 +100,7 @@ let progression = charger(window.localStorage);
 
 // Temps de jeu gagné (récompense « Jeu »), lui aussi gardé sur l'appareil.
 let tempsJeu = chargerTempsJeu(window.localStorage);
-// Série d'exercices en cours (10 exercices = des minutes de jeu).
+// Série d'exercices en cours (EXERCICES_PAR_SERIE exercices = des minutes de jeu).
 let serieEnCours = nouvelleSerie();
 
 // État de la partie en cours.

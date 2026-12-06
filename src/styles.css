@@ -1684,22 +1684,79 @@ body.ecriture-active {
   color: white;
 }
 
-/* Pendant le jeu : toute la largeur, pas de défilement de la page. */
+/* Pendant le jeu : toute la largeur, pas de défilement de la page.
+   La page fait exactement la hauteur de l'écran (100dvh : la hauteur
+   réellement visible, barres du navigateur déduites) ; l'en-tête prend
+   sa hauteur, le cadre du jeu prend TOUT le reste. Pas de calcul en
+   JavaScript : le navigateur refait la mise en page quand on tourne l'écran. */
 body.jeu-actif {
+  display: flex;
+  flex-direction: column;
+  height: 100vh; /* anciens navigateurs */
+  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
 }
 
+/* En-tête réduit à une ligne fine : retour, maison et chronomètre.
+   Les compteurs (médailles, étoiles, stickers) sont cachés pendant le jeu. */
+body.jeu-actif .entete {
+  flex-shrink: 0;
+  min-height: 0;
+  padding: calc(0.3rem + env(safe-area-inset-top)) 0.6rem 0.3rem;
+  box-shadow: none;
+}
+
+body.jeu-actif .entete h1,
+body.jeu-actif .entete .score {
+  display: none;
+}
+
+/* 2.75rem = 44 px : encore assez grand pour un doigt. */
+body.jeu-actif .nav-bouton {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.4rem;
+}
+
+body.jeu-actif .nav-bouton svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+body.jeu-actif main,
+body.jeu-actif #ecran-pouki-jeu,
+body.jeu-actif .cadre-jeu {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0; /* sans ça, le cadre déborderait au lieu de rétrécir */
+  width: 100%;
+}
+
 body.jeu-actif main {
   max-width: none;
-  padding: 0.25rem 0.5rem 0;
+  padding: 0.25rem 0.5rem 0.25rem;
 }
 
 body.jeu-actif .decor {
   display: none;
 }
 
-/* Le chronomètre reste visible au-dessus du jeu. */
+/* Le chronomètre reste visible : pendant le jeu, il se place dans
+   l'en-tête, à droite (à la place des compteurs). */
+body.jeu-actif .chrono {
+  position: fixed;
+  z-index: 6; /* au-dessus de l'en-tête */
+  top: calc(0.3rem + env(safe-area-inset-top));
+  right: calc(0.6rem + env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  margin: 0;
+  font-size: 1.4rem;
+}
+
 .chrono {
   width: fit-content;
   margin: 0 auto 0.25rem;
@@ -1733,16 +1790,10 @@ body.jeu-actif .decor {
 .cadre-jeu iframe {
   display: block;
   width: 100%;
+  height: 100%;
   border: 0;
   border-radius: 0.75rem;
   background: #2a1d4a;
-}
-
-/* Téléphone en paysage : chronomètre plus petit, le jeu garde la place. */
-@media (max-height: 30rem) {
-  .chrono {
-    font-size: 1.2rem;
-  }
 }
 
 .fin-jeu-image {

@@ -66,10 +66,11 @@ test("départ : 0 minute de jeu et plafond par défaut de 10 min", () => {
   assert.equal(raisonArret(etat, LUNDI), "solde");
 });
 
-test("barème par défaut : 2, 3 et 5 minutes", () => {
+test("barème par défaut : séries de 15, 2, 3 et 4 minutes", () => {
   assert.equal(MINUTES_SERIE_TERMINEE, 2);
   assert.equal(MINUTES_SERIE_PARFAITE, 3);
-  assert.equal(MINUTES_DESSIN_GAGNE, 5);
+  assert.equal(EXERCICES_PAR_SERIE, 15);
+  assert.equal(MINUTES_DESSIN_GAGNE, 4);
   assert.equal(minutesDessinGagne(), MINUTES_DESSIN_GAGNE);
 });
 
