@@ -146,6 +146,17 @@
         </button>
       </section>
 
+      <!-- Écran : le jeu « Lis les mots » (voir la partie « Lis les mots » de js/app.js) -->
+      <section id="ecran-lecture" hidden>
+        <p class="consigne" id="lecture-consigne"></p>
+        <p class="enonce" id="lecture-enonce"></p>
+        <!-- Reconstituer : une case par syllabe, remplie dans l'ordre -->
+        <div class="lecture-cases" id="lecture-cases" hidden></div>
+        <button type="button" class="ecouter" id="lecture-ecouter">🔊 Écouter</button>
+        <div class="lecture-choix" id="lecture-choix"></div>
+        <p id="lecture-message" class="message" role="status"></p>
+      </section>
+
       <!-- Écran : le jeu de memory -->
       <section id="ecran-memory" hidden>
         <p class="consigne">Retrouve les paires !</p>

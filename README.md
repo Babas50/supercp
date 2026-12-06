@@ -35,11 +35,13 @@ supercp/
 │       ├── moteur/
 │       │   ├── question.js   ← règles d'une question et anti-triche
 │       │   ├── memory.js     ← règles du memory
+│       │   ├── lecture-mots.js ← règles du jeu « Lis les mots » (mots vus, mécaniques)
 │       │   ├── progression.js← étoiles, médailles, niveaux, stickers, sauvegarde
 │       │   ├── temps-jeu.js  ← temps de jeu gagné, plafond du jour, séries
 │       │   └── reglages-jeu.js ← barème du temps de jeu (minutes par série...)
 │       ├── donnees/
 │       │   ├── mots.js       ← liste des mots et images (à relire)
+│       │   ├── lecture-mots.js ← mots du jeu « Lis les mots », par niveau (à relire)
 │       │   ├── phrases.js    ← phrases et images (à relire)
 │       │   ├── anglais.js    ← vocabulaire anglais (à relire)
 │       │   └── dessins.js    ← dessins à colorier (une scène par série de stickers)
@@ -90,6 +92,23 @@ supercp/
 - Après 2 erreurs, la bonne réponse est montrée, sans étoile.
 - La bonne réponse change de place à chaque question.
 - Jamais deux fois la même question de suite, jamais deux réponses identiques.
+
+## Jeu « Lis les mots »
+
+Tuile « 🧩 Lis les mots » sur l'accueil. Trois mécaniques mélangées :
+remettre les syllabes dans l'ordre, lire un mot et choisir la bonne image,
+écouter un mot et choisir la bonne écriture (dont une avec une petite faute).
+
+- Niveau 1 : mots de 2 syllabes aux sons simples ; niveau 2 : 3 syllabes ;
+  niveau 3 : 4 syllabes. Le niveau suivant s'ouvre après 10 mots réussis
+  (`MOTS_POUR_DEBLOQUER`).
+- Jamais deux fois le même mot : les mots vus sont retenus sur l'appareil.
+  Quand tout le niveau est vu, bravo, puis un nouveau tour commence avec les
+  mots ratés en premier.
+- **Une erreur ne retire jamais d'étoile** dans ce jeu (contrairement aux autres
+  exercices). Mêmes stickers, médailles, déblocage et temps de jeu que les autres.
+- Les mots sont dans `src/js/donnees/lecture-mots.js` : syllabes séparées par
+  un tiret (`lu-ne`), émoji facultatif.
 
 ## Progression et récompenses
 

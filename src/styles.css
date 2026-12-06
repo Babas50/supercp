@@ -1603,3 +1603,133 @@ body.jeu-actif .chrono {
 .carte-temps .message:empty {
   display: none;
 }
+
+/* ---------- Jeu « Lis les mots » ---------- */
+
+/* Le mot à lire (mécanique « Choisir l'image ») : grand, sans coupure au milieu si possible. */
+.enonce.lecture-mot {
+  font-size: clamp(2.2rem, 11vw, 4.5rem);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* Cases du mot à reconstituer : une par syllabe. */
+.lecture-cases {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.75rem auto;
+}
+
+.lecture-case {
+  display: grid;
+  place-items: center;
+  min-width: 4.5rem;
+  min-height: 4rem;
+  padding: 0 0.5rem;
+  border: 0.2rem dashed #b2bec3;
+  border-radius: 1rem;
+  font-size: clamp(1.8rem, 8vw, 2.6rem);
+  font-weight: bold;
+  background: rgb(255 255 255 / 0.88);
+}
+
+.lecture-case.remplie {
+  border: 0.2rem solid #27ae60;
+  color: #1e8449;
+  animation: saut 0.4s;
+}
+
+.lecture-cases.gagne .lecture-case {
+  background: #d5f5e3;
+  animation: saut 0.5s;
+}
+
+/* Les boutons de réponse : 3 gros boutons (syllabes, images ou mots). */
+.lecture-choix {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  max-width: 40rem;
+  margin: 1rem auto;
+}
+
+.lecture-choix .reponse {
+  flex: 1 1 6rem;
+  max-width: 13rem;
+  min-height: 5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: clamp(1.7rem, 7vw, 2.4rem);
+}
+
+/* Syllabes : orange, pour les distinguer des réponses habituelles. */
+.lecture-choix[data-mecanique="reconstituer"] .reponse {
+  background: #e17055;
+}
+
+/* Images : les émojis en très grand, sur fond blanc. */
+.lecture-choix[data-mecanique="image"] .reponse {
+  font-size: clamp(2.6rem, 12vw, 3.6rem);
+  background: white;
+}
+
+.lecture-choix[data-mecanique="image"] .reponse.juste {
+  background: #27ae60;
+}
+
+/* Écritures : un mot par ligne sur téléphone, pour bien le lire en entier. */
+.lecture-choix[data-mecanique="ecouter"] .reponse {
+  flex-basis: 11rem;
+  max-width: 20rem;
+  overflow-wrap: anywhere;
+}
+
+/* Syllabe déjà placée : elle s'efface de la réserve. */
+.lecture-choix .reponse.posee {
+  opacity: 0.25;
+}
+
+/* Mauvaise syllabe : elle tremble, mais reste disponible pour plus tard. */
+.lecture-choix .reponse.secoue {
+  animation: secousse 0.4s;
+}
+
+.lecture-choix.bloquee .reponse:not(.juste) {
+  opacity: 0.5;
+}
+
+/* Téléphone en paysage (peu de hauteur) : tout se resserre pour tenir sans défiler. */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  #ecran-lecture .consigne {
+    margin: 0.25rem auto;
+    font-size: 1.2rem;
+  }
+
+  #ecran-lecture .enonce {
+    margin: 0.25rem auto;
+    font-size: clamp(2rem, 9vh, 3rem);
+  }
+
+  #ecran-lecture .lecture-cases {
+    margin: 0.25rem auto;
+  }
+
+  #ecran-lecture .lecture-case {
+    min-height: 3rem;
+    font-size: 1.8rem;
+  }
+
+  #ecran-lecture .ecouter {
+    margin: 0.25rem auto;
+  }
+
+  .lecture-choix {
+    margin: 0.5rem auto;
+  }
+
+  .lecture-choix .reponse {
+    min-height: 3.75rem;
+  }
+}
