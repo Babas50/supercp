@@ -106,6 +106,11 @@ function afficherEcran(id) {
   for (const ecran of document.querySelectorAll("main > section")) {
     ecran.hidden = ecran.id !== id;
   }
+  // Flèche retour et maison en haut : partout sauf sur l'accueil.
+  const surAccueil = id === "ecran-accueil";
+  $("navigation").hidden = surAccueil;
+  // Petit écran : le titre laisse sa place aux boutons (voir styles.css).
+  document.querySelector(".entete").classList.toggle("avec-navigation", !surAccueil);
   window.scrollTo(0, 0); // chaque écran commence en haut
   if (id !== "ecran-accueil" && !etapeHistorique) {
     history.pushState({ supercp: "activite" }, "");
@@ -113,15 +118,20 @@ function afficherEcran(id) {
   }
 }
 
+// Arrête ce qui tourne encore dans une partie : délai, ciel, voix.
+function quitterPartie() {
+  clearTimeout(minuteur);
+  montrerCiel(false);
+  arreterLecture(); // ne lève jamais d'erreur
+}
+
 function retourAccueil() {
   // D'abord afficher l'accueil : même si la suite échoue sur un appareil,
   // l'enfant revient bien à l'accueil.
   afficherEcran("ecran-accueil");
   $("message-accueil").textContent = "";
-  clearTimeout(minuteur);
-  montrerCiel(false);
+  quitterPartie();
   choisirFond(null);
-  arreterLecture(); // ne lève jamais d'erreur : sans risque pour revenir à l'accueil
   // On retire l'étape ajoutée dans l'historique, pour que le « retour »
   // du téléphone, depuis l'accueil, se comporte normalement.
   if (etapeHistorique) {
@@ -130,10 +140,31 @@ function retourAccueil() {
   }
 }
 
-// Geste ou bouton « retour » du téléphone : on revient à l'accueil.
+// L'écran d'avant de chaque écran (les autres reviennent à l'accueil).
+// jeu ou memory -> choix du niveau ; dessin -> album ; le reste -> accueil.
+function retourArriere() {
+  const ecran = document.querySelector("main > section:not([hidden])")?.id;
+  if ((ecran === "ecran-jeu" || ecran === "ecran-memory") && matiereEnCours) {
+    quitterPartie();
+    afficherNiveaux(matiereEnCours); // niveaux à jour (un niveau a pu s'ouvrir)
+  } else if (ecran === "ecran-dessin") {
+    afficherAlbum();
+  } else {
+    retourAccueil();
+  }
+}
+
+$("bouton-retour").addEventListener("click", retourArriere);
+$("bouton-accueil").addEventListener("click", retourAccueil);
+
+// Geste ou bouton « retour » du téléphone : même effet que la flèche.
+// Si on n'est pas encore à l'accueil, afficherEcran remet une étape dans
+// l'historique (etapeHistorique vient de passer à false), pour que le geste
+// suivant fonctionne aussi.
 window.addEventListener("popstate", () => {
   etapeHistorique = false;
-  if ($("ecran-accueil").hidden) retourAccueil();
+  if (!$("ecran-accueil").hidden) return;
+  retourArriere();
 });
 
 // ---------- Écran d'accueil ----------
@@ -156,10 +187,6 @@ for (const matiere of MATIERES) {
 }
 
 $("bouton-album").addEventListener("click", afficherAlbum);
-
-for (const bouton of document.querySelectorAll("[data-retour]")) {
-  bouton.addEventListener("click", retourAccueil);
-}
 
 // ---------- Choix du niveau ----------
 
@@ -581,8 +608,6 @@ $("effacer-couleurs").addEventListener("click", () => {
   poserCouleurs($("coloriage").querySelector("svg"), []);
   enregistrerCouleurs();
 });
-
-$("retour-album").addEventListener("click", afficherAlbum);
 
 // ---------- Impression A4 ----------
 // On prépare une page à part (#impression), la seule visible à l'impression.

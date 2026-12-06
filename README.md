@@ -108,6 +108,14 @@ supercp/
   `STICKERS_PAR_SERIE`, `ETOILES_PAR_STICKER`, `ETOILES_EN_PLUS_PAR_SERIE`,
   `ETOILES_PAR_STICKER_MAX`, `ETOILES_PAR_MEDAILLE`.
 
+## Navigation
+
+- En haut à gauche de chaque écran (sauf l'accueil) : la **flèche retour**
+  revient à l'écran d'avant, la **maison** 🏠 revient à l'accueil.
+  Partie en cours → choix du niveau → accueil ; dessin → album → accueil.
+- Le geste ou bouton « retour » du téléphone fait la même chose que la flèche.
+- L'en-tête reste collé en haut quand on fait défiler (album, longues pages).
+
 ## Installer l'appli
 
 - **Android, PC Windows (Chrome ou Edge)** : bouton « 📲 Installer l'appli »

@@ -25,30 +25,103 @@
 html,
 body {
   margin: 0;
-  overflow-x: hidden; /* sécurité : jamais de défilement horizontal */
+}
+
+/* Sécurité : jamais de défilement horizontal. Sur body, "clip" et pas
+   "hidden" : "hidden" empêcherait l'en-tête de rester collé en haut. */
+html {
+  overflow-x: hidden;
+}
+
+body {
+  overflow-x: clip;
 }
 
 body {
   font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif;
   background: var(--fond);
   color: var(--texte);
-  /* Laisse de la place pour l'encoche des iPhone. */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* Laisse de la place pour l'encoche des iPhone (le haut est géré par
+     l'en-tête, qui reste collé en haut de l'écran). */
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
 
+/* En-tête collé en haut : la flèche retour, la maison et les compteurs
+   restent visibles même quand on fait défiler un long écran (album). */
 .entete {
+  position: sticky;
+  top: 0;
+  z-index: 5; /* au-dessus des fonds animés, sous les célébrations */
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
+  gap: 0.75rem;
+  /* Même hauteur avec ou sans les boutons : l'en-tête ne saute pas. */
+  min-height: calc(4.45rem + env(safe-area-inset-top));
+  padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem;
   background: var(--accent);
   color: white;
+  box-shadow: 0 0.2rem 0.4rem rgb(0 0 0 / 0.12);
 }
 
 .entete h1 {
   margin: 0;
   font-size: 1.6rem;
+  white-space: nowrap;
+}
+
+/* Les compteurs sont poussés à droite, quoi qu'il y ait à gauche. */
+.entete .score {
+  margin-left: auto;
+}
+
+/* ---------- Navigation : flèche retour et maison ---------- */
+
+.navigation {
+  display: flex;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+/* Boutons ronds de 3.25rem (52 px) : assez grands pour un doigt d'enfant. */
+.nav-bouton {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--accent);
+  background: white;
+  box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.2);
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+.nav-bouton:active {
+  transform: translateY(0.2rem); /* effet "bouton enfoncé", comme les tuiles */
+}
+
+.nav-bouton svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.nav-bouton:focus-visible {
+  outline: 0.2rem solid var(--texte);
+  outline-offset: 0.15rem;
+}
+
+/* Téléphone : pendant une activité, le titre laisse la place aux boutons
+   et aux compteurs (il reste affiché sur l'accueil). */
+@media (max-width: 599px) {
+  .entete.avec-navigation h1 {
+    display: none;
+  }
 }
 
 .score {
@@ -136,8 +209,7 @@ main {
   text-align: center;
 }
 
-.ecouter,
-.retour {
+.ecouter {
   display: block;
   margin: 0.5rem auto;
   padding: 0.6rem 1.2rem;
