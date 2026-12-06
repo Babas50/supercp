@@ -222,6 +222,23 @@ function calendrier() {
     .join("");
 }
 
+function ecriture() {
+  // Crayons et lettres qui montent doucement, très pâles :
+  // la feuille de tracé, au centre, reste bien lisible.
+  return ["✏️", "a", "✏️", "e", "✏️", "l", "✏️", "i"]
+    .map((c, i) =>
+      particule(c, "f-monte", {
+        x: 5 + i * 12,
+        duree: 26 + ((i * 7) % 11),
+        delai: (i * 4.7) % 26,
+        taille: 2.2 + (i % 3) * 0.6,
+        couleur: COULEURS[(i * 3) % 8],
+        opacite: 0.2,
+      }),
+    )
+    .join("");
+}
+
 function album() {
   return Array.from(
     { length: 12 },
@@ -244,6 +261,7 @@ export const FONDS = {
   dictee: { teinte: "#eefaf6", dessiner: dictee },
   formes: { teinte: "#eef4fb", dessiner: formes },
   calendrier: { teinte: "#f7f1fb", dessiner: calendrier },
+  ecriture: { teinte: "#f2f0fd", dessiner: ecriture },
   album: { teinte: "#fff7ea", dessiner: album },
 };
 

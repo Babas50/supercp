@@ -4,7 +4,7 @@
 
 // IMPORTANT : changez ce numéro à chaque mise à jour de l'appli,
 // sinon les appareils garderont l'ancienne version en mémoire.
-const VERSION = "supercp-v17";
+const VERSION = "supercp-v18";
 
 // Liste des fichiers à garder sur l'appareil.
 const FICHIERS = [
@@ -32,6 +32,11 @@ const FICHIERS = [
   "./js/fonds.js",
   "./js/matieres/formes.js",
   "./js/matieres/calendrier.js",
+  "./js/matieres/ecriture.js",
+  "./js/ecriture.js",
+  "./js/moteur/trace.js",
+  "./js/moteur/reglages-ecriture.js",
+  "./js/donnees/cursive.js",
   "./js/donnees/mots.js",
   "./js/donnees/phrases.js",
   "./js/donnees/anglais.js",
