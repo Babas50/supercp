@@ -611,11 +611,16 @@ $("effacer-couleurs").addEventListener("click", () => {
 
 // ---------- Impression A4 ----------
 // On prépare une page à part (#impression), la seule visible à l'impression.
+// Le bloc "impression-pivot" est tourné d'un quart de tour (voir styles.css)
+// pour que le dessin paysage remplisse une feuille A4 portrait.
 
 function imprimer(avecCouleurs) {
   const scene = scenePourSerie(dessinOuvert);
   const page = $("impression");
-  page.innerHTML = `<p class="impression-titre">${scene.titre}</p>` + svgDessin(scene, STICKERS_PAR_SERIE, STICKERS_PAR_SERIE);
+  page.innerHTML =
+    `<div class="impression-pivot"><p class="impression-titre">${scene.titre}</p>` +
+    svgDessin(scene, STICKERS_PAR_SERIE, STICKERS_PAR_SERIE) +
+    "</div>";
   if (avecCouleurs) poserCouleurs(page.querySelector("svg"), progression.coloriages[dessinOuvert]);
   window.print();
 }
