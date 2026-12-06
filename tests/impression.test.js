@@ -54,3 +54,39 @@ test("la page tient dans la zone imprimable : pas de page blanche en trop", () =
 test("la page imprimée met le titre et le dessin dans le bloc tourné", () => {
   assert.match(APP, /<div class="impression-pivot"><p class="impression-titre">/);
 });
+
+// Verrou adulte : seul un dessin colorié sur l'appareil demande la multiplication.
+const HTML = readFileSync(fileURLToPath(new URL("../src/index.html", import.meta.url)), "utf8");
+
+test("les deux boutons Imprimer passent par le contrôle, jamais directement par imprimer()", () => {
+  assert.match(APP, /"imprimer-vierge"\)\.addEventListener\("click", \(\) => demanderImpression\(false\)\)/);
+  assert.match(APP, /"imprimer-colorie"\)\.addEventListener\("click", \(\) => demanderImpression\(true\)\)/);
+  // window.print() n'est appelé qu'à un seul endroit : la fonction imprimer().
+  assert.equal(APP.match(/window\.print\(\)/g).length, 1);
+});
+
+test("un coloriage ouvre le même verrou adulte que l'effacement", () => {
+  assert.match(APP, /impressionReserveeAdulte\(progression\.coloriages\[dessinOuvert\], avecCouleurs\)/);
+  assert.match(APP, /creerVerrouAdulte\(\{\s*prefixe: "imprimer"/);
+  assert.match(APP, /creerVerrouAdulte\(\{\s*prefixe: "effacer"/);
+  for (const role of ["confirmation", "question", "saisie", "confirmer", "annuler", "message"]) {
+    for (const prefixe of ["imprimer", "effacer"]) {
+      assert.match(HTML, new RegExp(`id="${role}-${prefixe}"`), `${role}-${prefixe} manquant`);
+    }
+  }
+});
+
+test("le raccourci Ctrl+P / Cmd+P passe par le même contrôle que le bouton", () => {
+  assert.match(APP, /evenement\.ctrlKey \|\| evenement\.metaKey/);
+  assert.match(APP, /evenement\.preventDefault\(\);\s*if \(!\$\("ecran-dessin"\)\.hidden\) demanderImpression\(true\)/);
+});
+
+test("la page à imprimer est vidée à chaque changement d'écran", () => {
+  const afficherEcran = APP.slice(APP.indexOf("function afficherEcran"), APP.indexOf("function quitterPartie"));
+  assert.match(afficherEcran, /\$\("impression"\)\.innerHTML = ""/);
+});
+
+test("l'espace parents explique le verrou et ses limites", () => {
+  assert.match(HTML, /Le dessin vierge s'imprime librement/);
+  assert.match(HTML, /simple dissuasion/);
+});

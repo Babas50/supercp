@@ -762,7 +762,8 @@ main {
   opacity: 0.7;
 }
 
-.parents input {
+.parents input,
+.verrou-adulte input {
   display: block;
   width: 100%;
   max-width: 10rem;
@@ -778,7 +779,8 @@ main {
   gap: 0.5rem;
 }
 
-.parents button {
+.parents button,
+.verrou-adulte button {
   padding: 0.5rem 1rem;
   border: none;
   border-radius: 0.75rem;
@@ -793,6 +795,25 @@ main {
 
 #confirmation-effacer {
   margin-top: 0.75rem;
+}
+
+/* Verrou adulte sous le dessin (imprimer un coloriage). */
+.verrou-adulte {
+  max-width: 26rem;
+  margin: 1rem auto 0;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: #f1f2f6;
+  font-size: 1rem;
+}
+
+.verrou-adulte p {
+  margin: 0 0 0.5rem;
+}
+
+.verrou-adulte .valider {
+  background: #27ae60;
+  color: white;
 }
 
 /* Horloges dessinées dans les boutons (L'heure : « Montre 15 h »). */

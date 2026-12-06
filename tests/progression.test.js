@@ -22,6 +22,7 @@ import {
   reinitialiser,
   questionParent,
   reponseParentJuste,
+  impressionReserveeAdulte,
 } from "../src/js/moteur/progression.js";
 
 // Faux localStorage : un simple dictionnaire en mémoire.
@@ -257,4 +258,20 @@ test("réponse parent : juste, fausse, espaces tolérés", () => {
   assert.ok(reponseParentJuste(q, " 56 "));
   assert.ok(!reponseParentJuste(q, "54"));
   assert.ok(!reponseParentJuste(q, ""));
+});
+
+test("impression : le dessin vierge reste libre, même si le coloriage est commencé", () => {
+  assert.ok(!impressionReserveeAdulte(["#e74c3c", null], false));
+  assert.ok(!impressionReserveeAdulte(undefined, false));
+});
+
+test("impression : un dessin colorié sur l'appareil demande un adulte", () => {
+  assert.ok(impressionReserveeAdulte(["#e74c3c", null, null]));
+  assert.ok(impressionReserveeAdulte([null, null, "#3498db"], true));
+});
+
+test("impression : un coloriage encore vide (ou effacé) s'imprime librement", () => {
+  assert.ok(!impressionReserveeAdulte(undefined));
+  assert.ok(!impressionReserveeAdulte([]));
+  assert.ok(!impressionReserveeAdulte([null, null, null]));
 });

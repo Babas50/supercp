@@ -15,6 +15,7 @@ import {
   reinitialiser,
   questionParent,
   reponseParentJuste,
+  impressionReserveeAdulte,
   STICKERS_PAR_SERIE,
   ETOILES_PAR_MEDAILLE,
 } from "./moteur/progression.js";
@@ -106,6 +107,8 @@ function afficherEcran(id) {
   for (const ecran of document.querySelectorAll("main > section")) {
     ecran.hidden = ecran.id !== id;
   }
+  // Plus rien de prêt à imprimer quand on change d'écran (menu du navigateur).
+  $("impression").innerHTML = "";
   // Flèche retour et maison en haut : partout sauf sur l'accueil.
   const surAccueil = id === "ecran-accueil";
   $("navigation").hidden = surAccueil;
@@ -587,13 +590,24 @@ function afficherDessin(serie) {
   $("titre-dessin").textContent = `🎨 ${scene.titre} : touche une zone pour la colorier`;
   $("coloriage").innerHTML = svgDessin(scene, STICKERS_PAR_SERIE, STICKERS_PAR_SERIE);
   poserCouleurs($("coloriage").querySelector("svg"), progression.coloriages[serie]);
+  verrouImpression.fermer();
+  afficherCadenas();
   afficherEcran("ecran-dessin");
+}
+
+// Un cadenas sur "Imprimer mon coloriage" dès qu'une zone est coloriée.
+function afficherCadenas() {
+  const verrouille = impressionReserveeAdulte(progression.coloriages[dessinOuvert]);
+  $("imprimer-colorie").textContent = verrouille
+    ? "🖨️ Imprimer mon coloriage 🔒"
+    : "🖨️ Imprimer mon coloriage";
 }
 
 function enregistrerCouleurs() {
   const svg = $("coloriage").querySelector("svg");
   progression = enregistrerColoriage(progression, dessinOuvert, couleursDuDessin(svg));
   sauvegarder(window.localStorage, progression);
+  afficherCadenas();
 }
 
 $("coloriage").addEventListener("click", (evenement) => {
@@ -625,46 +639,100 @@ function imprimer(avecCouleurs) {
   window.print();
 }
 
-$("imprimer-vierge").addEventListener("click", () => imprimer(false));
-$("imprimer-colorie").addEventListener("click", () => imprimer(true));
+// Le dessin vierge s'imprime librement ; un dessin colorié sur l'appareil
+// demande d'abord la multiplication d'adulte (même verrou que l'effacement).
+function demanderImpression(avecCouleurs) {
+  if (impressionReserveeAdulte(progression.coloriages[dessinOuvert], avecCouleurs)) {
+    verrouImpression.ouvrir();
+    return;
+  }
+  imprimer(avecCouleurs);
+}
+
+const verrouImpression = creerVerrouAdulte({
+  prefixe: "imprimer",
+  messageErreur: "Ce n'est pas la bonne réponse. Demande à un adulte.",
+  action: () => imprimer(true),
+});
+
+$("imprimer-vierge").addEventListener("click", () => demanderImpression(false));
+$("imprimer-colorie").addEventListener("click", () => demanderImpression(true));
+
+// Raccourci clavier Ctrl+P / Cmd+P (tablette avec clavier, ordinateur) :
+// il passe par le même chemin que le bouton, donc par le verrou si besoin.
+document.addEventListener("keydown", (evenement) => {
+  if (!(evenement.ctrlKey || evenement.metaKey) || evenement.key.toLowerCase() !== "p") return;
+  evenement.preventDefault();
+  if (!$("ecran-dessin").hidden) demanderImpression(true);
+});
 
 afficherEtoiles();
 
+// ---------- Verrou adulte ----------
+// Une multiplication d'adulte (tables de 6 à 9) à résoudre avant une action
+// réservée aux adultes. Sert à l'effacement et à l'impression d'un coloriage.
+// Mauvaise réponse : nouvelle question, l'action n'a pas lieu.
+
+function creerVerrouAdulte({ prefixe, messageErreur, action }) {
+  const zone = $(`confirmation-${prefixe}`);
+  const saisie = $(`saisie-${prefixe}`);
+  const message = $(`message-${prefixe}`);
+  let question = null;
+
+  function nouvelleQuestion() {
+    question = questionParent();
+    $(`question-${prefixe}`).textContent = question.texte;
+    saisie.value = "";
+  }
+
+  function fermer() {
+    zone.hidden = true;
+    message.textContent = "";
+  }
+
+  function confirmer() {
+    if (!reponseParentJuste(question, saisie.value)) {
+      nouvelleQuestion();
+      message.textContent = messageErreur;
+      return;
+    }
+    zone.hidden = true;
+    action(message);
+  }
+
+  $(`confirmer-${prefixe}`).addEventListener("click", confirmer);
+  $(`annuler-${prefixe}`).addEventListener("click", fermer);
+  saisie.addEventListener("keydown", (evenement) => {
+    if (evenement.key === "Enter") confirmer();
+  });
+
+  return {
+    ouvrir() {
+      nouvelleQuestion();
+      message.textContent = "";
+      zone.hidden = false;
+      saisie.focus();
+    },
+    fermer,
+  };
+}
+
 // ---------- Espace parents : effacer la progression ----------
 // Deux étapes pour éviter un effacement par accident :
-// 1. bouton "Effacer", 2. une multiplication d'adulte à résoudre.
+// 1. bouton "Effacer", 2. le verrou adulte.
 
-let questionEffacement = null;
-
-$("bouton-effacer").addEventListener("click", () => {
-  questionEffacement = questionParent();
-  $("question-parent").textContent = questionEffacement.texte;
-  $("saisie-parent").value = "";
-  $("message-parents").textContent = "";
-  $("confirmation-effacer").hidden = false;
-  $("saisie-parent").focus();
+const verrouEffacement = creerVerrouAdulte({
+  prefixe: "effacer",
+  messageErreur: "Ce n'est pas la bonne réponse. Rien n'a été effacé.",
+  action(message) {
+    progression = reinitialiser(window.localStorage);
+    message.textContent = "C'est fait : la progression est remise à zéro.";
+    afficherEtoiles();
+    afficherAlbum();
+  },
 });
 
-$("annuler-effacer").addEventListener("click", () => {
-  $("confirmation-effacer").hidden = true;
-  $("message-parents").textContent = "";
-});
-
-$("confirmer-effacer").addEventListener("click", () => {
-  if (!reponseParentJuste(questionEffacement, $("saisie-parent").value)) {
-    // Mauvaise réponse : nouvelle question, rien n'est effacé.
-    questionEffacement = questionParent();
-    $("question-parent").textContent = questionEffacement.texte;
-    $("saisie-parent").value = "";
-    $("message-parents").textContent = "Ce n'est pas la bonne réponse. Rien n'a été effacé.";
-    return;
-  }
-  progression = reinitialiser(window.localStorage);
-  $("confirmation-effacer").hidden = true;
-  $("message-parents").textContent = "C'est fait : la progression est remise à zéro.";
-  afficherEtoiles();
-  afficherAlbum();
-});
+$("bouton-effacer").addEventListener("click", () => verrouEffacement.ouvrir());
 
 // ---------- Installation sur l'appareil ----------
 
