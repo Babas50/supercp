@@ -128,21 +128,101 @@ export function ajouterEtoiles(total, delta) {
   return Math.max(0, total + delta);
 }
 
+// Mémoire anti-répétition utilisée par défaut (voir sansRepetition).
+export const MEMOIRE_QUESTIONS = 8; // on évite de reposer une des 8 dernières questions
+export const MEMOIRE_REPONSES = 4; // on évite de redonner une des 4 dernières bonnes réponses
+const ECHANTILLON_DEPART = 50; // questions tirées au départ pour mesurer la variété possible
+
 /**
- * Enveloppe un générateur de questions pour qu'il ne produise jamais
- * deux fois de suite la même question (même "cle").
+ * Enveloppe un générateur de questions pour varier les tirages.
+ *
+ * Règle stricte : jamais deux fois de suite la même question (même "cle").
+ * Règles souples, respectées autant que possible :
+ * - éviter les dernières questions posées ("memoireQuestions") ;
+ * - éviter les dernières BONNES RÉPONSES ("memoireReponses") : sinon, en calcul,
+ *   « 2 + 3 », puis « 4 + 1 », puis « 3 + 2 » donnent trois fois 5 de suite.
+ *
+ * La mémoire s'adapte à la taille de l'activité : on ne retient jamais plus de
+ * la moitié des réponses différentes déjà rencontrées (le quart pour les
+ * questions). Avec seulement 4 résultats possibles, on évite les 2 derniers :
+ * le tirage reste varié sans devenir un tour de rôle prévisible.
+ *
+ * Si aucun essai ne respecte toutes les règles souples, on garde l'essai
+ * dont la réponse et la question sont les moins récentes.
  */
-export function sansRepetition(generer, essaisMax = 50) {
-  let precedent = null;
-  return function suivante() {
-    let question = generer();
-    for (let i = 0; i < essaisMax && precedent !== null && question.cle === precedent; i++) {
-      question = generer();
+export function sansRepetition(
+  generer,
+  { essaisMax = 50, memoireQuestions = MEMOIRE_QUESTIONS, memoireReponses = MEMOIRE_REPONSES } = {},
+) {
+  const dernieresCles = []; // de la plus ancienne à la plus récente
+  const dernieresReponses = [];
+  const clesVues = new Map(); // question → nombre de fois où le générateur l'a proposée
+  const reponsesVues = new Map(); // bonne réponse → nombre de fois proposée
+
+  // Compte les valeurs "courantes" : celles qui sortent au moins quatre fois moins
+  // souvent que la moyenne. Les cas rares (ex. 0 + 4) ne comptent pas : sinon la
+  // mémoire grandirait trop et ferait sortir ces cas rares bien plus souvent.
+  function nombreCourants(vues) {
+    let total = 0;
+    for (const n of vues.values()) total += n;
+    let courants = 0;
+    for (const n of vues.values()) if (n * vues.size * 4 >= total) courants++;
+    return courants;
+  }
+
+  function compter(vues, valeur) {
+    vues.set(valeur, (vues.get(valeur) ?? 0) + 1);
+  }
+
+  // Pénalité d'une valeur selon sa place parmi les "taille" derniers éléments :
+  // plus elle est récente, plus la pénalité est forte. 0 = pas vue récemment.
+  function penalite(derniers, valeur, taille) {
+    for (let recul = 1; recul <= Math.min(taille, derniers.length); recul++) {
+      if (derniers[derniers.length - recul] === valeur) return taille - recul + 1;
     }
-    if (precedent !== null && question.cle === precedent) {
+    return 0;
+  }
+
+  return function suivante() {
+    // Au premier appel, on fait un échantillon de questions (jamais montrées)
+    // pour connaître tout de suite la taille de l'activité.
+    if (clesVues.size === 0) {
+      for (let i = 0; i < ECHANTILLON_DEPART; i++) {
+        const question = generer();
+        compter(clesVues, question.cle);
+        compter(reponsesVues, String(question.bonneReponse));
+      }
+    }
+    const precedent = dernieresCles.at(-1);
+    let meilleure = null;
+    let meilleurScore = Infinity;
+    for (let i = 0; i <= essaisMax; i++) {
+      const question = generer();
+      const reponse = String(question.bonneReponse);
+      compter(clesVues, question.cle);
+      compter(reponsesVues, reponse);
+      if (question.cle === precedent) continue; // règle stricte
+
+      const tailleQ = Math.min(memoireQuestions, Math.floor(nombreCourants(clesVues) / 4));
+      const tailleR = Math.min(memoireReponses, Math.floor(nombreCourants(reponsesVues) / 2));
+      // La réponse compte plus que la question : c'est ce que l'enfant remarque.
+      const score =
+        penalite(dernieresReponses, reponse, tailleR) * 100 +
+        penalite(dernieresCles, question.cle, tailleQ);
+      if (score < meilleurScore) {
+        meilleure = question;
+        meilleurScore = score;
+      }
+      if (score === 0) break; // toutes les règles respectées : inutile de chercher plus
+    }
+    if (meilleure === null) {
       throw new Error("Impossible de trouver une question différente de la précédente.");
     }
-    precedent = question.cle;
-    return question;
+    dernieresCles.push(meilleure.cle);
+    dernieresReponses.push(String(meilleure.bonneReponse));
+    // On ne garde que ce qui sert.
+    if (dernieresCles.length > memoireQuestions) dernieresCles.shift();
+    if (dernieresReponses.length > memoireReponses) dernieresReponses.shift();
+    return meilleure;
   };
 }
