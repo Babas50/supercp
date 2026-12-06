@@ -275,3 +275,21 @@ test("impression : un coloriage encore vide (ou effacé) s'imprime librement", (
   assert.ok(!impressionReserveeAdulte([]));
   assert.ok(!impressionReserveeAdulte([null, null, null]));
 });
+
+test("progression d'une activité retirée (ancienne Écriture) : chargée sans erreur, étoiles et stickers gardés", () => {
+  const ancienne = {
+    ...etatInitial(),
+    etoiles: 137,
+    etoilesRecord: 140,
+    reussites: { ecriture: { 1: 12, 2: 4 }, additions: { 1: 11 } },
+  };
+  const etat = charger(fauxStockage({ [CLE_STOCKAGE]: JSON.stringify(ancienne) }));
+  assert.equal(etat.etoiles, 137);
+  assert.equal(medailles(etat), 1);
+  assert.deepEqual(etatStickers(etat), etatStickers(ancienne));
+  assert.equal(niveauDebloque(etat, "additions", 2), true);
+  // On continue à jouer normalement et la sauvegarde marche.
+  const stockage = fauxStockage();
+  sauvegarder(stockage, jouer(etat, "lettres", 1, [BONNE]));
+  assert.equal(charger(stockage).etoiles, 138);
+});
