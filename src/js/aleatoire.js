@@ -25,39 +25,3 @@ export function melanger(tableau, hasard = Math.random) {
   }
   return copie;
 }
-
-/**
- * Crée un "tireur" qui pioche dans une liste sans jamais renvoyer
- * deux fois de suite le même élément (règle anti-répétition).
- *
- * Exemple :
- *   const tirer = creerTireurSansRepetition(["a", "b", "c"]);
- *   tirer(); // "b"
- *   tirer(); // jamais "b" ici
- *
- * "egal" permet de dire quand deux éléments sont identiques
- * (utile pour des questions qui sont des objets).
- */
-export function creerTireurSansRepetition(
-  elements,
-  { hasard = Math.random, egal = (a, b) => a === b } = {},
-) {
-  if (elements.length === 0) {
-    throw new Error("La liste est vide : impossible de tirer un élément.");
-  }
-  let precedent; // dernier élément renvoyé (undefined au départ)
-  let premierTirage = true;
-
-  return function tirer() {
-    // On garde seulement les éléments différents du précédent.
-    // S'il n'y a qu'un seul élément possible, on n'a pas le choix.
-    const candidats = premierTirage
-      ? elements
-      : elements.filter((e) => !egal(e, precedent));
-    const choix = candidats.length > 0 ? candidats : elements;
-
-    precedent = choix[entierAleatoire(0, choix.length - 1, hasard)];
-    premierTirage = false;
-    return precedent;
-  };
-}
