@@ -73,7 +73,8 @@
   @keyframes tourne { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
   /* Portrait : le jeu en haut, les boutons dessous (sans masquer le jeu), et une invitation à tourner le téléphone */
   @media (orientation: portrait) {
-    :root { --b: 64px; }
+    /* Taille des boutons selon la largeur : 4 boutons (le saut 1,15 fois plus grand) + 3 espaces tiennent sans se chevaucher. Copie Super CP, voir LISEZMOI.md. */
+    :root { --b: clamp(44px, calc((100vw - 2 * var(--edge) - 3 * var(--gap) - 8px) / 4.15), 72px); }
     body { align-items: flex-start; padding-top: calc(var(--u) + 18px + env(safe-area-inset-top)); box-sizing: border-box; }
     body.touch #rotate { display: block; top: calc(var(--u) + 18px + env(safe-area-inset-top) + 56.25vw + 28px); }
   }

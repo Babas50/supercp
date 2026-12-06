@@ -4,7 +4,7 @@
 // Une SÉRIE = ce nombre d'exercices terminés d'affilée dans une même activité
 // (une question finie, une paire trouvée au memory, une lettre tracée).
 // Quitter l'activité recommence la série à zéro.
-export const EXERCICES_PAR_SERIE = 10;
+export const EXERCICES_PAR_SERIE = 15;
 
 // Minutes de jeu gagnées :
 // - série terminée (avec des erreurs) ;
@@ -13,7 +13,7 @@ export const MINUTES_SERIE_TERMINEE = 2;
 //   Le memory n'a pas de série parfaite : s'y tromper fait partie du jeu.
 export const MINUTES_SERIE_PARFAITE = 3;
 // - dessin à colorier gagné (série de stickers complète) : bonus en plus.
-export const MINUTES_DESSIN_GAGNE = 5;
+export const MINUTES_DESSIN_GAGNE = 4;
 
 // Plafond de jeu par jour (minutes), réglable dans les réglages parents.
 // 0 = pas de plafond. Le temps gagné au-delà est gardé pour les jours suivants.

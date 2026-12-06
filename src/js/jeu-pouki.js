@@ -18,14 +18,9 @@ export function creerCadrePouki(conteneur, { surQuitter }) {
     if (evenement.data?.type === "pouki:quitter") surQuitter();
   });
 
-  // La hauteur du cadre suit l'écran : en portrait, le jeu place lui-même
-  // ses boutons tactiles sous l'image ; en paysage, sur les côtés.
-  function ajusterHauteur() {
-    if (!cadre) return;
-    const haut = cadre.getBoundingClientRect().top;
-    cadre.style.height = `${Math.max(200, window.innerHeight - haut - 8)}px`;
-  }
-  window.addEventListener("resize", ajusterHauteur);
+  // La taille du cadre est donnée par la feuille de style (body.jeu-actif) :
+  // il prend toute la hauteur sous l'en-tête. En portrait, le jeu place
+  // lui-même ses boutons tactiles sous l'image ; en paysage, sur les côtés.
 
   return {
     ouvrir() {
@@ -46,7 +41,7 @@ export function creerCadrePouki(conteneur, { surQuitter }) {
         cadre.focus();
       });
       conteneur.appendChild(cadre);
-      ajusterHauteur();
+      window.scrollTo(0, 0); // la page ne défile pas pendant le jeu
     },
     // Retirer le cadre arrête tout le jeu (image, musique). Le jeu a déjà
     // enregistré sa progression (niveau, point de contrôle) sur l'appareil.
@@ -55,6 +50,5 @@ export function creerCadrePouki(conteneur, { surQuitter }) {
       cadre = null;
     },
     ouvert: () => cadre !== null,
-    ajusterHauteur,
   };
 }

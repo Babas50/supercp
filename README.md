@@ -123,9 +123,9 @@ Tuile « 🎮 Jeu » sur l'accueil : le jeu de plate-forme Pouki (copie du dép�
 `Pouki-aventure`, dans `src/jeux/pouki/`) s'ouvre dans un cadre intégré,
 avec la flèche retour et la maison habituelles. Il marche sans connexion.
 
-- L'enfant **gagne des minutes de jeu** : série de 10 exercices terminée
+- L'enfant **gagne des minutes de jeu** : série de 15 exercices terminée
   dans une activité = 2 min, série sans erreur = 3 min (au lieu de 2),
-  dessin à colorier gagné = 5 min en plus. Un exercice = une question finie,
+  dessin à colorier gagné = 4 min en plus. Un exercice = une question finie,
   une paire au memory (pas de série parfaite au memory) ou une lettre tracée.
   Quitter l'activité recommence la série.
 - Départ à 0 minute. Le temps non utilisé est gardé sur l'appareil.
