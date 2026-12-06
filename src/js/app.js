@@ -30,6 +30,8 @@ import { genererDictee } from "./matieres/dictee.js";
 import { genererHeure } from "./matieres/heure.js";
 import { genererForme } from "./matieres/formes.js";
 import { genererCalendrier } from "./matieres/calendrier.js";
+import { genererEcriture } from "./matieres/ecriture.js";
+import { creerEcriture } from "./ecriture.js";
 import { creerPartie, toucherCarte, cacherRatees } from "./moteur/memory.js";
 import { lire, arreterLecture } from "./voix.js";
 import { sonBravo, sonErreur } from "./son.js";
@@ -53,6 +55,7 @@ const MATIERES = [
   { id: "heure", nom: "L'heure", icone: "🕒", couleur: "#d35400", generer: genererHeure, ciel: true },
   { id: "formes", nom: "Formes", icone: "🔺", couleur: "#2980b9", generer: genererForme },
   { id: "calendrier", nom: "Jours et mois", icone: "📅", couleur: "#8e44ad", generer: genererCalendrier },
+  { id: "ecriture", nom: "Écriture", icone: "✍️", couleur: "#6c5ce7", jeu: "ecriture" },
 ];
 
 const NIVEAUX = [
@@ -125,6 +128,8 @@ function afficherEcran(id) {
 function quitterPartie() {
   clearTimeout(minuteur);
   montrerCiel(false);
+  ecriture.arreter();
+  document.body.classList.remove("ecriture-active");
   arreterLecture(); // ne lève jamais d'erreur
 }
 
@@ -144,10 +149,10 @@ function retourAccueil() {
 }
 
 // L'écran d'avant de chaque écran (les autres reviennent à l'accueil).
-// jeu ou memory -> choix du niveau ; dessin -> album ; le reste -> accueil.
+// jeu, memory ou écriture -> choix du niveau ; dessin -> album ; le reste -> accueil.
 function retourArriere() {
   const ecran = document.querySelector("main > section:not([hidden])")?.id;
-  if ((ecran === "ecran-jeu" || ecran === "ecran-memory") && matiereEnCours) {
+  if ((ecran === "ecran-jeu" || ecran === "ecran-memory" || ecran === "ecran-ecriture") && matiereEnCours) {
     quitterPartie();
     afficherNiveaux(matiereEnCours); // niveaux à jour (un niveau a pu s'ouvrir)
   } else if (ecran === "ecran-dessin") {
@@ -227,6 +232,10 @@ function demarrer(matiere, niveau) {
   niveauEnCours = niveau;
   if (matiere.jeu === "memory") {
     demarrerMemory(niveau);
+    return;
+  }
+  if (matiere.jeu === "ecriture") {
+    demarrerEcriture(niveau);
     return;
   }
   // sansRepetition : jamais deux fois la même question de suite.
@@ -451,6 +460,67 @@ function toucher(position) {
     minuteur = setTimeout(() => demarrerMemory(niveauEnCours), 3500);
   }
 }
+
+// ---------- Écriture au stylet ----------
+// Le tracé et sa vérification sont dans ecriture.js et moteur/trace.js.
+// Une lettre (ou un mot) tracée en entier = +1 étoile. Si l'appli a dû montrer
+// le geste (après plusieurs essais ratés), pas d'étoile, mais rien n'est retiré.
+
+let modeleSuivant = null; // fonction qui donne la prochaine lettre ou le prochain mot
+let modeleEnCours = null;
+
+const ecriture = creerEcriture($("zone-ecriture"), {
+  message(texte, aLire) {
+    $("message-ecriture").textContent = texte;
+    if (aLire) lire(texte);
+  },
+  erreur: sonErreur,
+  reussite({ demoVue }) {
+    const enCours = modeleEnCours;
+    let texte;
+    if (demoVue) {
+      enregistrer({ type: "revelee", etoiles: 0 });
+      texte = "C'est bien, tu as fini ! La prochaine fois, tu y arriveras tout seul.";
+      $("message-ecriture").textContent = `👍 ${texte}`;
+    } else {
+      enregistrer({ type: "bonne", etoiles: 1 });
+      texte = BRAVOS[Math.floor(Math.random() * BRAVOS.length)];
+      $("message-ecriture").textContent = `${texte} ⭐`;
+      sonBravo();
+    }
+    const attente = new Promise((fini) => {
+      minuteur = setTimeout(fini, 1800);
+    });
+    Promise.all([lire(texte), attente]).then(() => {
+      if (modeleEnCours === enCours && !$("ecran-ecriture").hidden) poserModele();
+    });
+  },
+});
+
+function demarrerEcriture(niveau) {
+  // Même règle anti-répétition que les autres activités.
+  modeleSuivant = sansRepetition(() => genererEcriture(niveau));
+  choisirFond("ecriture");
+  afficherEcran("ecran-ecriture");
+  // Pendant l'écriture : pas de "tirer pour rafraîchir" ni de rebond de la page.
+  document.body.classList.add("ecriture-active");
+  poserModele();
+}
+
+function poserModele() {
+  modeleEnCours = modeleSuivant();
+  $("consigne-ecriture").textContent = modeleEnCours.consigne;
+  $("message-ecriture").textContent = "";
+  ecriture.afficher(modeleEnCours.modele, niveauEnCours);
+  lire(modeleEnCours.aLire);
+}
+
+$("ecouter-ecriture").addEventListener("click", () => modeleEnCours && lire(modeleEnCours.aLire, "fr-FR", true));
+$("montrer-ecriture").addEventListener("click", () => ecriture.montrer());
+$("recommencer-ecriture").addEventListener("click", () => {
+  $("message-ecriture").textContent = "";
+  ecriture.recommencer();
+});
 
 // ---------- Célébration (sticker gagné, niveau débloqué) ----------
 

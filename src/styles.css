@@ -1406,3 +1406,212 @@ main {
     animation-play-state: paused !important;
   }
 }
+
+/* ---------- Écriture au stylet (voir js/ecriture.js) ---------- */
+
+/* Pendant l'écriture, la page ne rebondit pas et "tirer pour rafraîchir"
+   est désactivé : une paume qui glisse ne recharge pas l'appli. */
+body.ecriture-active {
+  overscroll-behavior: none;
+}
+
+#ecran-ecriture .consigne {
+  margin: 0.2rem 0 0;
+}
+
+.astuce-stylet {
+  margin: 0.2rem 0 0.5rem;
+  font-size: 1.05rem;
+  text-align: center;
+  color: #5b4fb5;
+}
+
+/* La feuille : grande, blanche, sans défilement ni zoom quand on y trace. */
+.zone-ecriture {
+  height: clamp(13rem, calc(100dvh - 17rem), 36rem);
+  border-radius: 1.25rem;
+  background: white;
+  box-shadow: 0 0.25rem 0 rgb(0 0 0 / 0.12);
+  overflow: hidden;
+  /* Indispensables pour un tracé au stylet ou au doigt : */
+  touch-action: none; /* pas de défilement, de zoom ni de geste du navigateur */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* pas de menu sur appui long (iPad) */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.feuille {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Lignes du cahier : ligne d'écriture marquée, les autres plus discrètes. */
+.feuille line {
+  stroke: #b9d7f5;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.feuille .ligne-base {
+  stroke: #6fa8dc;
+  stroke-width: 3px;
+}
+
+.feuille .ligne-interligne {
+  stroke-dasharray: 8px 8px;
+}
+
+/* Modèle en pointillé, épais. "non-scaling-stroke" : épaisseur en px d'écran. */
+.trait-modele {
+  fill: none;
+  stroke: #c9c3e6;
+  stroke-width: var(--modele, 13px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2px 16px;
+  vector-effect: non-scaling-stroke;
+}
+
+.trait-modele.attendu {
+  stroke: #7d6fd6;
+}
+
+.trait-modele.fait {
+  opacity: 0;
+}
+
+.trait-modele.point {
+  stroke-dasharray: none;
+  stroke-width: 4px;
+  fill: #ece9fb;
+}
+
+.trait-modele.point.attendu {
+  fill: #c9c1f3;
+}
+
+/* Point de départ numéroté et flèche du sens. */
+.point-depart {
+  fill: #27ae60;
+  stroke: white;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.numero {
+  fill: white;
+  font-weight: bold;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.fleche {
+  fill: none;
+  stroke: #f39c12;
+  stroke-width: 6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Encre de l'enfant. */
+.trace-en-cours,
+.trace-reussi,
+.trace-rate {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace-en-cours {
+  stroke: #2d6cdf;
+}
+
+.trace-reussi {
+  stroke: #1f8f4e;
+}
+
+.point-reussi {
+  fill: #1f8f4e;
+}
+
+.trace-rate {
+  stroke: #e74c3c;
+  opacity: 0;
+  transition: opacity 0.6s 0.1s;
+}
+
+/* Démonstration : le trait se dessine tout seul, dans le bon sens. */
+.trait-demo {
+  fill: none;
+  stroke: #f39c12;
+  stroke-width: 12px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dessiner-trait linear forwards;
+}
+
+@keyframes dessiner-trait {
+  to { stroke-dashoffset: 0; }
+}
+
+.boutons-ecriture {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.boutons-ecriture .ecouter {
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  font-size: 1.1rem;
+}
+
+#ecran-ecriture .message {
+  margin: 0.4rem 0 0;
+}
+
+/* Tablette ou téléphone couché : la feuille à gauche, les boutons à droite,
+   pour garder une feuille assez haute. */
+@media (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+  #ecran-ecriture {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "consigne consigne"
+      "astuce astuce"
+      "zone boutons"
+      "message message";
+    column-gap: 0.8rem;
+  }
+
+  #ecran-ecriture[hidden] {
+    display: none;
+  }
+
+  #ecran-ecriture .consigne { grid-area: consigne; font-size: 1.3rem; }
+  #ecran-ecriture .astuce-stylet { grid-area: astuce; margin: 0 0 0.3rem; }
+  #ecran-ecriture .message { grid-area: message; min-height: 1.6rem; font-size: 1.15rem; margin: 0.2rem 0 0; }
+
+  .zone-ecriture {
+    grid-area: zone;
+    height: clamp(11rem, calc(100dvh - 12.5rem), 30rem);
+  }
+
+  .boutons-ecriture {
+    grid-area: boutons;
+    flex-direction: column;
+    justify-content: center;
+    margin: 0;
+  }
+}
