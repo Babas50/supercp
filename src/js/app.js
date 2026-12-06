@@ -187,7 +187,6 @@ function retourAccueil() {
   // D'abord afficher l'accueil : même si la suite échoue sur un appareil,
   // l'enfant revient bien à l'accueil.
   afficherEcran("ecran-accueil");
-  $("message-accueil").textContent = "";
   quitterPartie();
   choisirFond(null);
   // On retire l'étape ajoutée dans l'historique, pour que le « retour »
@@ -236,13 +235,7 @@ for (const matiere of MATIERES) {
   bouton.style.background = matiere.couleur;
   // aria-hidden : l'icône décorative n'est pas lue par les lecteurs d'écran.
   bouton.innerHTML = `<span class="icone" aria-hidden="true">${matiere.icone}</span>${matiere.nom}`;
-  bouton.addEventListener("click", () => {
-    if (matiere.generer || matiere.jeu) {
-      afficherNiveaux(matiere);
-    } else {
-      $("message-accueil").textContent = `${matiere.nom} : bientôt disponible !`;
-    }
-  });
+  bouton.addEventListener("click", () => afficherNiveaux(matiere));
   $("matieres").appendChild(bouton);
 }
 
