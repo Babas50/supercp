@@ -236,6 +236,7 @@ export const FONDS = {
   lettres: { teinte: "#fff4ef", dessiner: lettres },
   chiffres: { teinte: "#fff6ec", dessiner: chiffres },
   mots: { teinte: "#fffae6", dessiner: mots },
+  "lecture-mots": { teinte: "#fff1ec", dessiner: mots },
   phrases: { teinte: "#f3fbf3", dessiner: phrases },
   additions: { teinte: "#effbf8", dessiner: additions },
   soustractions: { teinte: "#eef6fd", dessiner: soustractions },

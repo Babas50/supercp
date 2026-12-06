@@ -31,6 +31,20 @@ import { genererHeure } from "./matieres/heure.js";
 import { genererForme } from "./matieres/formes.js";
 import { genererCalendrier } from "./matieres/calendrier.js";
 import { creerPartie, toucherCarte, cacherRatees } from "./moteur/memory.js";
+import {
+  chargerMemoire,
+  sauvegarderMemoire,
+  effacerMemoire,
+  motsDuNiveau,
+  tirerMot,
+  noterResultat,
+  choisirMecanique,
+  creerExercice,
+  repondreExercice,
+  reussiDuPremierCoup,
+  completerMot,
+} from "./moteur/lecture-mots.js";
+import { NIVEAUX_LECTURE, MOTS_POUR_DEBLOQUER } from "./donnees/lecture-mots.js";
 import { lire, arreterLecture } from "./voix.js";
 import { sonBravo, sonErreur } from "./son.js";
 import { activerHorsConnexion, preparerInstallation } from "./installation.js";
@@ -69,6 +83,16 @@ const MATIERES = [
   { id: "lettres", nom: "Lettres", icone: "🔤", couleur: "#e74c3c", generer: genererLettre },
   { id: "chiffres", nom: "Chiffres", icone: "🔢", couleur: "#e67e22", generer: genererChiffre },
   { id: "mots", nom: "Mots", icone: "📖", couleur: "#d4a20b", generer: genererMot },
+  // Jeu « Lis les mots » : 3 mécaniques mélangées, jamais deux fois le même mot.
+  {
+    id: "lecture-mots",
+    nom: "Lis les mots",
+    icone: "🧩",
+    couleur: "#e17055",
+    jeu: "lecture",
+    seuil: MOTS_POUR_DEBLOQUER,
+    detailNiveaux: { 1: "2 syllabes", 2: "3 syllabes", 3: "4 syllabes" },
+  },
   { id: "phrases", nom: "Phrases", icone: "✏️", couleur: "#2ecc71", generer: genererPhrase },
   { id: "additions", nom: "Additions", icone: "➕", couleur: "#1abc9c", generer: genererAddition },
   { id: "soustractions", nom: "Soustractions", icone: "➖", couleur: "#3498db", generer: genererSoustraction },
@@ -178,7 +202,7 @@ function retourAccueil() {
 // jeu ou memory -> choix du niveau ; dessin -> album ; le reste -> accueil.
 function retourArriere() {
   const ecran = document.querySelector("main > section:not([hidden])")?.id;
-  if ((ecran === "ecran-jeu" || ecran === "ecran-memory") && matiereEnCours) {
+  if ((ecran === "ecran-jeu" || ecran === "ecran-memory" || ecran === "ecran-lecture") && matiereEnCours) {
     quitterPartie();
     afficherNiveaux(matiereEnCours); // niveaux à jour (un niveau a pu s'ouvrir)
   } else if (ecran === "ecran-dessin") {
@@ -235,14 +259,15 @@ function afficherNiveaux(matiere) {
     const bouton = document.createElement("button");
     bouton.type = "button";
     bouton.className = "tuile";
-    const ouvert = niveauDebloque(progression, matiere.id, niveau.numero);
+    const ouvert = niveauDebloque(progression, matiere.id, niveau.numero, matiere.seuil);
+    const detail = matiere.detailNiveaux?.[niveau.numero];
     if (ouvert) {
       bouton.style.background = niveau.couleur;
-      bouton.textContent = niveau.nom;
+      bouton.textContent = detail ? `${niveau.nom} : ${detail}` : niveau.nom;
       bouton.addEventListener("click", () => demarrer(matiere, niveau.numero));
     } else {
       // Niveau verrouillé : on explique combien de bonnes réponses il manque.
-      const manque = reussitesManquantes(progression, matiere.id, niveau.numero);
+      const manque = reussitesManquantes(progression, matiere.id, niveau.numero, matiere.seuil);
       bouton.classList.add("verrouille");
       bouton.disabled = true;
       bouton.textContent = `🔒 ${niveau.nom} : encore ${manque} bonne${manque > 1 ? "s" : ""} réponse${manque > 1 ? "s" : ""} au niveau ${niveau.numero - 1}`;
@@ -263,6 +288,10 @@ function demarrer(matiere, niveau) {
   serieEnCours = nouvelleSerie(matiere.jeu !== "memory");
   if (matiere.jeu === "memory") {
     demarrerMemory(niveau);
+    return;
+  }
+  if (matiere.jeu === "lecture") {
+    demarrerLecture(niveau);
     return;
   }
   // sansRepetition : jamais deux fois la même question de suite.
@@ -330,7 +359,7 @@ function afficherEtoiles() {
 
 // Met à jour la progression, l'enregistre sur l'appareil, puis fête ce qui est gagné.
 function enregistrer(resultat) {
-  const gain = enregistrerResultat(progression, matiereEnCours.id, niveauEnCours, resultat);
+  const gain = enregistrerResultat(progression, matiereEnCours.id, niveauEnCours, resultat, 3, matiereEnCours.seuil);
   progression = gain.etat;
   sauvegarder(window.localStorage, progression);
   afficherEtoiles();
@@ -431,6 +460,184 @@ function cliquer(choix, bouton) {
 
 // Réécouter : plus lentement, pour bien entendre chaque son.
 $("ecouter").addEventListener("click", () => lire(question.aLire, question.langue, true));
+
+// ---------- Lis les mots ----------
+// Trois mécaniques mélangées (voir moteur/lecture-mots.js). Les mots vus sont
+// retenus sur l'appareil : jamais deux fois le même mot avant d'avoir tout vu.
+// Une erreur ne retire jamais d'étoile.
+
+let memoireLecture = chargerMemoire(window.localStorage);
+let motsLecture = []; // mots du niveau en cours
+const tousMotsLecture = Object.keys(NIVEAUX_LECTURE).flatMap((n) => motsDuNiveau(NIVEAUX_LECTURE, n));
+let exercice = null; // mot affiché
+let mecaniquePrecedente = null;
+
+function demarrerLecture(niveau) {
+  motsLecture = motsDuNiveau(NIVEAUX_LECTURE, niveau);
+  mecaniquePrecedente = null;
+  choisirFond(matiereEnCours.id);
+  afficherEcran("ecran-lecture");
+  poserMotLecture();
+}
+
+function poserMotLecture() {
+  const tirage = tirerMot(memoireLecture, niveauEnCours, motsLecture);
+  memoireLecture = tirage.memoire;
+  sauvegarderMemoire(window.localStorage, memoireLecture);
+  if (tirage.nouveauTour) {
+    feter("🏆", "Bravo ! Tu as lu tous les mots de ce niveau ! On recommence avec les mots à revoir.");
+  }
+  const mecanique = choisirMecanique(tirage.mot, mecaniquePrecedente);
+  mecaniquePrecedente = mecanique;
+  exercice = creerExercice(tirage.mot, mecanique, motsLecture, { tousLesMots: tousMotsLecture });
+
+  $("lecture-consigne").textContent = exercice.consigne;
+  $("lecture-message").textContent = "";
+  const enonce = $("lecture-enonce");
+  // Image : le mot écrit ; écouter : le haut-parleur ; reconstituer : l'image du mot s'il y en a une.
+  enonce.textContent = { image: exercice.mot, ecouter: "🔊", reconstituer: exercice.image }[mecanique];
+  enonce.hidden = enonce.textContent === "";
+  enonce.classList.toggle("lecture-mot", mecanique === "image");
+  $("lecture-cases").hidden = mecanique !== "reconstituer";
+
+  const zone = $("lecture-choix");
+  zone.innerHTML = "";
+  zone.classList.remove("bloquee");
+  zone.dataset.mecanique = mecanique;
+  const boutons = mecanique === "reconstituer"
+    ? exercice.pieces.map((p) => ({ valeur: p.id, texte: p.texte }))
+    : exercice.question.choix.map((c) => ({ valeur: c, texte: c }));
+  for (const { valeur, texte } of boutons) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "reponse";
+    bouton.textContent = texte;
+    bouton.dataset.valeur = String(valeur);
+    bouton.addEventListener("click", () => toucherLecture(valeur, bouton));
+    zone.appendChild(bouton);
+  }
+  afficherCases();
+  lire(exercice.aLire);
+}
+
+// Les cases du mot à reconstituer : une par syllabe, remplies dans l'ordre.
+function afficherCases() {
+  const zone = $("lecture-cases");
+  zone.innerHTML = "";
+  if (exercice.mecanique !== "reconstituer") return;
+  exercice.syllabes.forEach((_, i) => {
+    const caseMot = document.createElement("span");
+    const id = exercice.posees[i];
+    caseMot.className = id === undefined ? "lecture-case" : "lecture-case remplie";
+    caseMot.textContent = id === undefined ? "" : exercice.pieces.find((p) => p.id === id).texte;
+    zone.appendChild(caseMot);
+  });
+}
+
+function boutonsLecture() {
+  return [...$("lecture-choix").querySelectorAll(".reponse")];
+}
+
+// Le bouton est-il encore utilisable (syllabe pas encore posée, réponse pas déjà fausse) ?
+function boutonLibre(bouton) {
+  if (exercice.mecanique === "reconstituer") {
+    return !exercice.posees.includes(Number(bouton.dataset.valeur));
+  }
+  return !exercice.question.desactives.has(bouton.dataset.valeur);
+}
+
+function motSuivantApres(lecture, delaiMin) {
+  const enCours = exercice;
+  const attente = new Promise((fini) => {
+    minuteur = setTimeout(fini, delaiMin);
+  });
+  Promise.all([lecture, attente]).then(() => {
+    if (exercice === enCours && !$("ecran-lecture").hidden) poserMotLecture();
+  });
+}
+
+function finirMot(premierCoup) {
+  memoireLecture = noterResultat(memoireLecture, niveauEnCours, exercice.mot, premierCoup);
+  sauvegarderMemoire(window.localStorage, memoireLecture);
+  for (const b of boutonsLecture()) b.disabled = true;
+}
+
+function toucherLecture(valeur, bouton) {
+  const resultat = repondreExercice(exercice, valeur);
+  if (resultat.type === "ignore") return;
+
+  if (resultat.type === "syllabe") {
+    bouton.disabled = true;
+    bouton.classList.add("posee");
+    afficherCases();
+    return;
+  }
+
+  enregistrer(resultat); // étoiles, stickers, niveaux, série du temps de jeu
+
+  if (resultat.type === "bonne") {
+    finirMot(reussiDuPremierCoup(exercice));
+    if (exercice.mecanique === "reconstituer") {
+      bouton.classList.add("posee");
+      afficherCases();
+      $("lecture-cases").classList.add("gagne");
+      setTimeout(() => $("lecture-cases").classList.remove("gagne"), 600);
+    } else {
+      bouton.classList.add("juste");
+    }
+    if (exercice.mecanique === "ecouter") $("lecture-enonce").textContent = exercice.mot;
+    const bravo = BRAVOS[Math.floor(Math.random() * BRAVOS.length)];
+    $("lecture-message").textContent = `${bravo} ⭐`;
+    sonBravo();
+    motSuivantApres(lire([bravo, exercice.mot]), 1500);
+    return;
+  }
+
+  sonErreur();
+
+  if (resultat.type === "revelee") {
+    // 2e erreur : on montre le mot, sans retirer d'étoile.
+    finirMot(false);
+    if (exercice.mecanique === "reconstituer") {
+      completerMot(exercice);
+      afficherCases();
+    } else {
+      bouton.classList.add("fausse");
+      for (const b of boutonsLecture()) {
+        if (b.dataset.valeur === String(exercice.question.bonneReponse)) b.classList.add("juste");
+      }
+    }
+    if (exercice.mecanique === "ecouter") $("lecture-enonce").textContent = exercice.mot;
+    const texte = exercice.mecanique === "image" ? "La bonne image est en vert." : `Le mot était « ${exercice.mot} ».`;
+    $("lecture-message").textContent = texte;
+    motSuivantApres(lire(`Ce n'est pas grave. Le mot était ${exercice.mot}.`), 3000);
+    return;
+  }
+
+  // 1re erreur : message doux, aucune étoile perdue, boutons bloqués 1 seconde.
+  if (exercice.mecanique === "reconstituer") {
+    // La syllabe servira plus tard : elle tremble mais reste utilisable.
+    bouton.classList.add("secoue");
+    setTimeout(() => bouton.classList.remove("secoue"), 400);
+  } else {
+    bouton.classList.add("fausse");
+  }
+  const doux = exercice.mecanique === "reconstituer" ? "Presque ! Quelle syllabe vient ensuite ?" : "Presque ! Essaie encore.";
+  $("lecture-message").textContent = doux;
+  lire(doux);
+  const zone = $("lecture-choix");
+  zone.classList.add("bloquee");
+  for (const b of boutonsLecture()) b.disabled = true;
+  minuteur = setTimeout(() => {
+    zone.classList.remove("bloquee");
+    for (const b of boutonsLecture()) b.disabled = !boutonLibre(b);
+  }, DELAI_BLOCAGE_MS);
+}
+
+// Réécouter, plus lentement : la consigne, ou le mot pour « Écoute et choisis ».
+$("lecture-ecouter").addEventListener("click", () => {
+  if (exercice) lire(exercice.aLire, "fr-FR", true);
+});
 
 // ---------- Memory ----------
 
@@ -770,6 +977,7 @@ const verrouEffacement = creerVerrouAdulte({
   messageErreur: "Ce n'est pas la bonne réponse. Rien n'a été effacé.",
   action(message) {
     progression = reinitialiser(window.localStorage);
+    memoireLecture = effacerMemoire(window.localStorage);
     tempsJeu = reinitialiserTempsJeu(tempsJeu);
     sauvegarderTempsJeu(window.localStorage, tempsJeu);
     afficherBadgeTemps();

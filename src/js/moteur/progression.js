@@ -80,16 +80,19 @@ export function reussitesNiveau(etat, matiere, niveau) {
   return etat.reussites[matiere]?.[niveau] ?? 0;
 }
 
-/** Le niveau 1 est toujours ouvert ; les autres demandent des réussites au niveau d'avant. */
-export function niveauDebloque(etat, matiere, niveau) {
+/**
+ * Le niveau 1 est toujours ouvert ; les autres demandent des réussites au niveau d'avant.
+ * "seuil" : nombre de réussites demandées (une activité peut avoir le sien).
+ */
+export function niveauDebloque(etat, matiere, niveau, seuil = SEUIL_DEBLOCAGE) {
   if (niveau <= 1) return true;
-  return reussitesNiveau(etat, matiere, niveau - 1) >= SEUIL_DEBLOCAGE;
+  return reussitesNiveau(etat, matiere, niveau - 1) >= seuil;
 }
 
 /** Combien de bonnes réponses manquent pour débloquer ce niveau. */
-export function reussitesManquantes(etat, matiere, niveau) {
+export function reussitesManquantes(etat, matiere, niveau, seuil = SEUIL_DEBLOCAGE) {
   if (niveau <= 1) return 0;
-  return Math.max(0, SEUIL_DEBLOCAGE - reussitesNiveau(etat, matiere, niveau - 1));
+  return Math.max(0, seuil - reussitesNiveau(etat, matiere, niveau - 1));
 }
 
 /** Nombre de médailles gagnées (une toutes les 100 étoiles, jamais perdue). */
@@ -147,11 +150,12 @@ export function etoilesAvantSticker(etat) {
  * - nouveauDessin : numéro de la série qui vient d'être complétée (dessin gagné), ou null
  * - nouvelleMedaille : nombre de médailles si une médaille vient d'être gagnée, sinon null
  * - niveauDebloque : le numéro du niveau qui vient de s'ouvrir, ou null
+ * "seuil" : réussites demandées pour ouvrir le niveau suivant (par défaut SEUIL_DEBLOCAGE).
  */
-export function enregistrerResultat(etat, matiere, niveau, resultat, niveauMax = 3) {
+export function enregistrerResultat(etat, matiere, niveau, resultat, niveauMax = 3, seuil = SEUIL_DEBLOCAGE) {
   const stickersAvant = etatStickers(etat);
   const medaillesAvant = medailles(etat);
-  const niveauSuivantAvant = niveauDebloque(etat, matiere, niveau + 1);
+  const niveauSuivantAvant = niveauDebloque(etat, matiere, niveau + 1, seuil);
 
   // Jamais sous le dernier palier de médaille.
   const etoiles = Math.max(ajouterEtoiles(etat.etoiles, resultat.etoiles), plancherEtoiles(etat));
@@ -171,7 +175,7 @@ export function enregistrerResultat(etat, matiere, niveau, resultat, niveauMax =
   const stickers = etatStickers(nouvelEtat);
   const medaillesApres = medailles(nouvelEtat);
   const vientDOuvrir =
-    niveau < niveauMax && !niveauSuivantAvant && niveauDebloque(nouvelEtat, matiere, niveau + 1);
+    niveau < niveauMax && !niveauSuivantAvant && niveauDebloque(nouvelEtat, matiere, niveau + 1, seuil);
 
   return {
     etat: nouvelEtat,
