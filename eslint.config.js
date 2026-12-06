@@ -4,6 +4,8 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
+  // Copie du jeu Pouki (dépôt Pouki-aventure) : on ne la modifie pas, donc on ne la vérifie pas ici.
+  { ignores: ["src/jeux/**"] },
   // On part des règles recommandées par ESLint.
   js.configs.recommended,
   {

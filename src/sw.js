@@ -4,7 +4,7 @@
 
 // IMPORTANT : changez ce numéro à chaque mise à jour de l'appli,
 // sinon les appareils garderont l'ancienne version en mémoire.
-const VERSION = "supercp-v18";
+const VERSION = "supercp-v19";
 
 // Liste des fichiers à garder sur l'appareil.
 const FICHIERS = [
@@ -41,6 +41,21 @@ const FICHIERS = [
   "./js/donnees/phrases.js",
   "./js/donnees/anglais.js",
   "./js/donnees/dessins.js",
+  "./js/jeu-pouki.js",
+  "./js/moteur/temps-jeu.js",
+  "./js/moteur/reglages-jeu.js",
+  // Le jeu Pouki (copie, voir jeux/pouki/LISEZMOI.md)
+  "./jeux/pouki/index.html",
+  "./jeux/pouki/manifest.webmanifest",
+  "./jeux/pouki/js/levels.js",
+  "./jeux/pouki/js/audio.js",
+  "./jeux/pouki/js/input.js",
+  "./jeux/pouki/js/temps.js",
+  "./jeux/pouki/js/game.js",
+  "./jeux/pouki/icons/icon.svg",
+  "./jeux/pouki/icons/icon-192.png",
+  "./jeux/pouki/icons/icon-512.png",
+  "./jeux/pouki/icons/icon-maskable-512.png",
   "./icones/icone-192.png",
   "./icones/icone-512.png",
   "./icones/apple-touch-icon.png",
