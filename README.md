@@ -103,7 +103,7 @@ supercp/
 - Prix d'un sticker : 5 étoiles dans la 1re série, puis 2 de plus à chaque
   série (7, 9, 11...), 15 au maximum.
 - Les dessins gagnés restent dans « Mon album » : on peut les colorier à
-  l'écran ou les **imprimer** en A4 paysage (vierges ou avec le coloriage).
+  l'écran ou les **imprimer** en A4 (vierges, ou coloriés avec l'accord d'un adulte).
 - Réglages faciles à changer dans `src/js/moteur/progression.js` :
   `STICKERS_PAR_SERIE`, `ETOILES_PAR_STICKER`, `ETOILES_EN_PLUS_PAR_SERIE`,
   `ETOILES_PAR_STICKER_MAX`, `ETOILES_PAR_MEDAILLE`.
@@ -140,6 +140,12 @@ anglaise (Royaume-Uni).
 En bas de « Mon album » : « ⚙️ Espace parents » permet d'effacer toute la
 progression (étoiles, stickers, niveaux). Une multiplication est demandée
 pour confirmer, afin qu'un enfant ne puisse pas tout effacer par accident.
+
+La même multiplication est demandée pour imprimer un dessin colorié sur
+l'appareil (bouton « Imprimer mon coloriage », marqué d'un 🔒, et raccourci
+Ctrl+P). Le dessin vierge (« Imprimer pour colorier ») s'imprime librement.
+C'est une dissuasion dans l'appli, pas une sécurité : le menu Imprimer du
+navigateur reste accessible à qui sait s'en servir.
 
 ## Publier une nouvelle version
 

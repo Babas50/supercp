@@ -116,17 +116,18 @@
         <details class="parents">
           <summary>⚙️ Espace parents</summary>
           <p>Imprimer : le dessin sort sur une feuille A4 en portrait, tourné pour remplir la page. Rien à régler : laisser l'orientation en portrait.</p>
+          <p>Le dessin vierge s'imprime librement. Un dessin colorié sur l'appareil ne s'imprime qu'après une multiplication à résoudre par un adulte, comme pour l'effacement. C'est une simple dissuasion : le menu Imprimer du navigateur reste accessible.</p>
           <p>Effacer toute la progression : étoiles, médailles, stickers, dessins et niveaux. Utile quand l'enfant a tout terminé et veut recommencer.</p>
           <button type="button" class="danger" id="bouton-effacer">Effacer la progression</button>
           <div id="confirmation-effacer" hidden>
-            <label for="saisie-parent">Pour confirmer, combien font <strong id="question-parent"></strong> ?</label>
-            <input id="saisie-parent" type="text" inputmode="numeric" autocomplete="off" />
+            <label for="saisie-effacer">Pour confirmer, combien font <strong id="question-effacer"></strong> ?</label>
+            <input id="saisie-effacer" type="text" inputmode="numeric" autocomplete="off" />
             <div class="boutons-parents">
               <button type="button" class="danger" id="confirmer-effacer">Confirmer l'effacement</button>
               <button type="button" id="annuler-effacer">Annuler</button>
             </div>
           </div>
-          <p id="message-parents" role="status"></p>
+          <p id="message-effacer" role="status"></p>
         </details>
       </section>
 
@@ -139,6 +140,17 @@
           <button type="button" id="imprimer-vierge">🖨️ Imprimer pour colorier</button>
           <button type="button" id="imprimer-colorie">🖨️ Imprimer mon coloriage</button>
           <button type="button" id="effacer-couleurs">🧽 Tout effacer</button>
+        </div>
+        <!-- Verrou adulte : imprimer un dessin colorié demande la même multiplication que l'effacement -->
+        <div class="verrou-adulte" id="confirmation-imprimer" hidden>
+          <p>🔒 Pour imprimer ton coloriage, demande à un adulte.</p>
+          <label for="saisie-imprimer">Adulte : combien font <strong id="question-imprimer"></strong> ?</label>
+          <input id="saisie-imprimer" type="text" inputmode="numeric" autocomplete="off" />
+          <div class="boutons-parents">
+            <button type="button" class="valider" id="confirmer-imprimer">🖨️ Imprimer</button>
+            <button type="button" id="annuler-imprimer">Annuler</button>
+          </div>
+          <p id="message-imprimer" role="status"></p>
         </div>
       </section>
 

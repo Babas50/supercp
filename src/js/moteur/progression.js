@@ -208,8 +208,8 @@ export function reinitialiser(stockage) {
 }
 
 /**
- * Question de calcul pour adulte (tables de 6 à 9), qui protège l'effacement :
- * un enfant de CP ne peut pas y répondre par hasard.
+ * Question de calcul pour adulte (tables de 6 à 9), qui protège l'effacement
+ * et l'impression d'un coloriage : un enfant de CP ne peut pas y répondre par hasard.
  */
 export function questionParent(hasard = Math.random) {
   const a = 6 + Math.floor(hasard() * 4);
@@ -220,4 +220,13 @@ export function questionParent(hasard = Math.random) {
 /** Vérifie la réponse tapée (espaces tolérés). */
 export function reponseParentJuste(question, saisie) {
   return String(saisie).trim() === String(question.reponse);
+}
+
+/**
+ * L'impression d'un dessin demande-t-elle un adulte ?
+ * Oui seulement si on imprime le coloriage et qu'au moins une zone a été coloriée
+ * sur l'appareil. Le dessin vierge (ou un coloriage encore vide) s'imprime librement.
+ */
+export function impressionReserveeAdulte(couleurs, avecCouleurs = true) {
+  return avecCouleurs && Array.isArray(couleurs) && couleurs.some(Boolean);
 }
