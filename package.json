@@ -1,7 +1,7 @@
 {
   "name": "supercp",
   "version": "0.1.0",
-  "description": "Application d'apprentissage pour le CP : lettres, chiffres, mots, calcul, anglais, memory.",
+  "description": "Application d'apprentissage pour le CP : lettres, chiffres, mots, lecture, phrases, calcul, anglais, dictée, heure, formes, calendrier, memory.",
   "private": true,
   "type": "module",
   "scripts": {

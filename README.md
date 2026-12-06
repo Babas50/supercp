@@ -21,7 +21,7 @@ supercp/
 │   ├── styles.css            ← couleurs et mise en page
 │   ├── manifest.webmanifest  ← nom, icônes, couleurs pour l'installation
 │   ├── sw.js                 ← service worker (fonctionnement hors connexion)
-│   ├── icones/               ← icônes de l'appli
+│   ├── icones/               ← icônes de l'appli (icone.svg = modèle des PNG)
 │   ├── jeux/pouki/           ← copie du jeu Pouki (récompense « Jeu », voir LISEZMOI.md)
 │   └── js/
 │       ├── app.js            ← écrans et déroulement du jeu
@@ -81,7 +81,7 @@ supercp/
 | `npm install`     | télécharge les outils (une seule fois)                |
 | `npm run lint`    | vérifie le code avec ESLint                           |
 | `npm test`        | lance les tests unitaires                             |
-| `npm start`       | ouvre l'application sur http://localhost:3000         |
+| `npm start`       | sert l'application sur http://localhost:3000 (télécharge `serve` la 1re fois) |
 
 ## Règles du jeu (anti-triche)
 
@@ -184,7 +184,8 @@ anglaise (Royaume-Uni).
 ## Espace parents
 
 En bas de « Mon album » : « ⚙️ Espace parents » permet d'effacer toute la
-progression (étoiles, stickers, niveaux). Une multiplication est demandée
+progression (étoiles, médailles, stickers, dessins et coloriages, niveaux,
+mots déjà vus de « Lis les mots », temps de jeu gagné). Une multiplication est demandée
 pour confirmer, afin qu'un enfant ne puisse pas tout effacer par accident.
 
 La même multiplication est demandée pour imprimer un dessin colorié sur
@@ -215,3 +216,18 @@ quelque chose à corriger).
 
 La progression de l'enfant reste **uniquement sur l'appareil**. Aucune donnée
 personnelle n'est envoyée, aucun compte n'est nécessaire.
+
+Ce qui est enregistré sur l'appareil (localStorage) :
+
+| Clé                     | Contenu                                                        |
+| ----------------------- | -------------------------------------------------------------- |
+| `supercp-progression`   | étoiles, médailles, réussites par niveau, couleurs des dessins |
+| `supercp-lecture-mots`  | mots déjà vus et ratés du jeu « Lis les mots »                 |
+| `supercp-temps-jeu`     | temps de jeu gagné, temps joué aujourd'hui, plafond par jour   |
+| `supercp-installee`     | « C'est fait, ne plus afficher » du guide d'installation       |
+| `pouki.sauvegarde.v1`, `pouki.temps.v1` | progression du jeu Pouki (gérée par le jeu)    |
+
+Ne jamais renommer ces clés ni changer leur format sans garder la lecture
+des anciennes sauvegardes : l'enfant perdrait sa progression. Les réussites
+d'une activité retirée (ancienne Écriture au stylet) restent dans
+`supercp-progression` sans gêner : elles ne sont plus lues.
