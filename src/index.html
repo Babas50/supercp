@@ -29,6 +29,19 @@
     <!-- Fond animé de l'activité en cours (voir js/fonds.js). Décoratif. -->
     <div class="fond" id="fond" aria-hidden="true" hidden></div>
     <header class="entete">
+      <!-- Navigation, toujours au même endroit en haut à gauche (cachée sur
+           l'accueil) : la flèche revient à l'écran d'avant, la maison à l'accueil. -->
+      <nav class="navigation" id="navigation" aria-label="Navigation" hidden>
+        <button type="button" class="nav-bouton" id="bouton-retour" aria-label="Retour" title="Retour">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.5"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button type="button" class="nav-bouton" id="bouton-accueil" aria-label="Accueil" title="Accueil">
+          <span aria-hidden="true">🏠</span>
+        </button>
+      </nav>
       <h1>Super CP</h1>
       <!-- Compteurs toujours visibles : médailles (une toutes les 100 étoiles),
            étoiles du palier en cours, et nombre total de stickers gagnés. -->
@@ -80,7 +93,6 @@
         <p class="consigne">Retrouve les paires !</p>
         <div class="cartes" id="cartes"></div>
         <p id="message-memory" class="message" role="status"></p>
-        <button type="button" class="retour" data-retour>🏠 Accueil</button>
       </section>
 
       <!-- Écran : l'album de stickers -->
@@ -99,7 +111,6 @@
         <h2 class="sous-titre">🎨 Mes dessins gagnés</h2>
         <div class="galerie" id="galerie"></div>
         <p class="message" id="info-galerie"></p>
-        <button type="button" class="retour" data-retour>🏠 Accueil</button>
 
         <!-- Espace parents : discret, en bas de l'album -->
         <details class="parents">
@@ -129,14 +140,12 @@
           <button type="button" id="imprimer-colorie">🖨️ Imprimer mon coloriage</button>
           <button type="button" id="effacer-couleurs">🧽 Tout effacer</button>
         </div>
-        <button type="button" class="retour" id="retour-album">📒 Mon album</button>
       </section>
 
       <!-- Écran 2 : le choix du niveau (caché au départ grâce à "hidden") -->
       <section id="ecran-niveaux" hidden>
         <p class="consigne" id="titre-niveaux"></p>
         <div class="grille" id="niveaux"></div>
-        <button type="button" class="retour" data-retour>🏠 Accueil</button>
       </section>
 
       <!-- Écran 3 : une question -->
@@ -147,7 +156,6 @@
         <button type="button" class="ecouter" id="ecouter">🔊 Écouter</button>
         <div class="reponses" id="reponses"></div>
         <p id="message-jeu" class="message" role="status"></p>
-        <button type="button" class="retour" data-retour>🏠 Accueil</button>
       </section>
     </main>
 
