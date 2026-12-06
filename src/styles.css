@@ -1615,3 +1615,149 @@ body.ecriture-active {
     margin: 0;
   }
 }
+
+/* ---------- Récompense « Jeu » : Pouki (voir js/jeu-pouki.js) ---------- */
+
+.tuile-jeu {
+  margin-top: 1rem;
+  background: linear-gradient(135deg, #a66bff, #3fa9ff);
+}
+
+/* Le temps gagné, à droite de la tuile. */
+.badge-temps {
+  margin-left: auto;
+  padding: 0.2rem 0.7rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.9);
+  color: #6a3fd6;
+  font-size: 1.2rem;
+  white-space: nowrap;
+}
+
+.carte-temps {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: white;
+  box-shadow: 0 0.3rem 0 rgb(0 0 0 / 0.1);
+  text-align: center;
+}
+
+.temps-gagne {
+  margin: 0 0 1rem;
+  font-size: 1.6rem;
+  font-weight: bold;
+}
+
+.tuile-jouer {
+  justify-content: center;
+  min-height: 5.5rem;
+  font-size: 1.8rem;
+  background: #27ae60;
+}
+
+.tuile-jouer:disabled {
+  background: #b2bec3;
+  cursor: not-allowed;
+}
+
+.bareme {
+  max-width: 28rem;
+  margin: 1rem auto 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.15rem;
+}
+
+.bareme li {
+  margin: 0.4rem 0;
+}
+
+.choix-temps button[aria-pressed="true"] {
+  background: #6a3fd6;
+  color: white;
+}
+
+.parents .valider {
+  background: #27ae60;
+  color: white;
+}
+
+/* Pendant le jeu : toute la largeur, pas de défilement de la page. */
+body.jeu-actif {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body.jeu-actif main {
+  max-width: none;
+  padding: 0.25rem 0.5rem 0;
+}
+
+body.jeu-actif .decor {
+  display: none;
+}
+
+/* Le chronomètre reste visible au-dessus du jeu. */
+.chrono {
+  width: fit-content;
+  margin: 0 auto 0.25rem;
+  padding: 0.1rem 1rem;
+  border-radius: 1rem;
+  background: white;
+  font-size: 1.6rem;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.15);
+}
+
+.chrono.alerte {
+  background: #ffeaa7;
+  color: #c0392b;
+  animation: chrono-alerte 1s ease-in-out infinite alternate;
+}
+
+@keyframes chrono-alerte {
+  to {
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chrono.alerte {
+    animation: none;
+  }
+}
+
+.cadre-jeu iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #2a1d4a;
+}
+
+/* Téléphone en paysage : chronomètre plus petit, le jeu garde la place. */
+@media (max-height: 30rem) {
+  .chrono {
+    font-size: 1.2rem;
+  }
+}
+
+.fin-jeu-image {
+  margin: 1rem 0 0;
+  font-size: 5rem;
+  text-align: center;
+}
+
+.tuile-exercices {
+  max-width: 24rem;
+  margin: 1rem auto;
+  justify-content: center;
+  background: var(--accent);
+}
+
+.carte-temps .message:empty {
+  display: none;
+}

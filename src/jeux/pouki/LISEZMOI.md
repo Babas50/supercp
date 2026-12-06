@@ -1,0 +1,23 @@
+# Copie du jeu Pouki le petit dragon arc-en-ciel
+
+Source : dépôt GitHub `Babas50/Pouki-aventure`, commit
+`7f19ddf995176aa067b15569fff1e2ea9901841b` (6 décembre 2026).
+
+Copie intégrale (sauf `sw.js`), avec **une seule modification** :
+
+- `index.html` : la dernière balise `<script>` (enregistrement du service
+  worker de Pouki) est retirée. Le service worker de Super CP (`src/sw.js`)
+  met déjà tous les fichiers du jeu en cache pour le hors connexion.
+
+Super CP ouvre le jeu dans un cadre intégré (iframe) avec
+`index.html?temps=0&parent=0` : le jeu ne limite pas lui-même la durée
+(c'est Super CP qui décompte le temps gagné) et son cadenas parent est caché.
+
+## Mettre à jour le jeu
+
+1. Copier `index.html`, `manifest.webmanifest`, `js/` et `icons/` du dépôt
+   Pouki dans ce dossier (pas `sw.js`).
+2. Retirer à nouveau la dernière balise `<script>` de `index.html`.
+3. Si un fichier est ajouté au jeu, l'ajouter à la liste `FICHIERS` de
+   `src/sw.js`, puis augmenter `VERSION` dans `src/sw.js`.
+4. Noter ci-dessus le nouveau commit source.

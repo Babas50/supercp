@@ -59,6 +59,11 @@
         <!-- Les tuiles des matières sont ajoutées ici par js/app.js -->
         <nav id="matieres" class="grille" aria-label="Matières"></nav>
         <p id="message-accueil" class="message" role="status"></p>
+        <!-- Récompense : le jeu Pouki, avec le temps de jeu gagné (voir js/jeu-pouki.js) -->
+        <button type="button" class="tuile tuile-jeu" id="bouton-jeu">
+          <span class="icone" aria-hidden="true">🎮</span>Jeu
+          <span class="badge-temps" id="badge-temps">0 min</span>
+        </button>
         <button type="button" class="tuile tuile-album" id="bouton-album">
           <span class="icone" aria-hidden="true">📒</span>Mon album
         </button>
@@ -86,6 +91,59 @@
           </ol>
           <button type="button" class="cest-fait" data-cest-fait>✅ C'est fait, ne plus afficher</button>
         </div>
+      </section>
+
+      <!-- Écran : la récompense « Jeu » (temps gagné, bouton Jouer, réglages parents) -->
+      <section id="ecran-pouki" hidden>
+        <p class="consigne">🎮 Pouki le petit dragon</p>
+        <div class="carte-temps">
+          <p class="temps-gagne" id="temps-gagne"></p>
+          <button type="button" class="tuile tuile-jouer" id="bouton-jouer">
+            <span class="icone" aria-hidden="true">▶️</span>Jouer
+          </button>
+          <p class="message" id="message-pouki" role="status"></p>
+        </div>
+        <ul class="bareme" id="bareme" aria-label="Comment gagner du temps de jeu"></ul>
+
+        <!-- Réglages parents : même verrou (multiplication) que l'effacement -->
+        <details class="parents" id="parents-jeu">
+          <summary>⚙️ Réglages parents</summary>
+          <p>Temps de jeu : l'enfant gagne des minutes en faisant des exercices. Le temps non utilisé est gardé. Une multiplication protège ces réglages.</p>
+          <button type="button" id="bouton-regler-temps">🔒 Régler le temps de jeu</button>
+          <div id="confirmation-temps" hidden>
+            <label for="saisie-temps">Pour continuer, combien font <strong id="question-temps"></strong> ?</label>
+            <input id="saisie-temps" type="text" inputmode="numeric" autocomplete="off" />
+            <div class="boutons-parents">
+              <button type="button" class="valider" id="confirmer-temps">Valider</button>
+              <button type="button" id="annuler-temps">Annuler</button>
+            </div>
+          </div>
+          <p id="message-temps" role="status"></p>
+          <div id="reglages-temps" hidden>
+            <p id="etat-temps"></p>
+            <p><strong>Plafond par jour</strong></p>
+            <div class="boutons-parents choix-temps" id="choix-plafond"></div>
+            <p><strong>Offrir du temps</strong></p>
+            <div class="boutons-parents choix-temps" id="choix-offrir"></div>
+            <p class="petit">Le plafond du jour s'applique aussi au temps offert. Le jeu enregistre sa propre progression sur l'appareil.</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- Écran : le jeu dans un cadre intégré, avec le chronomètre -->
+      <section id="ecran-pouki-jeu" hidden>
+        <p class="chrono" id="chrono" role="timer" aria-label="Temps de jeu restant">⏱️ <span id="chrono-temps">0:00</span></p>
+        <div class="cadre-jeu" id="cadre-jeu"></div>
+      </section>
+
+      <!-- Écran : le temps de jeu est fini -->
+      <section id="ecran-pouki-fin" hidden>
+        <p class="fin-jeu-image" aria-hidden="true">⏰</p>
+        <p class="consigne" id="titre-fin-jeu"></p>
+        <p class="message" id="texte-fin-jeu"></p>
+        <button type="button" class="tuile tuile-exercices" id="bouton-exercices">
+          <span class="icone" aria-hidden="true">📚</span>Aux exercices !
+        </button>
       </section>
 
       <!-- Écran : le jeu de memory -->
@@ -117,7 +175,8 @@
           <summary>⚙️ Espace parents</summary>
           <p>Imprimer : le dessin sort sur une feuille A4 en portrait, tourné pour remplir la page. Rien à régler : laisser l'orientation en portrait.</p>
           <p>Le dessin vierge s'imprime librement. Un dessin colorié sur l'appareil ne s'imprime qu'après une multiplication à résoudre par un adulte, comme pour l'effacement. C'est une simple dissuasion : le menu Imprimer du navigateur reste accessible.</p>
-          <p>Effacer toute la progression : étoiles, médailles, stickers, dessins et niveaux. Utile quand l'enfant a tout terminé et veut recommencer.</p>
+          <p>Temps de jeu (plafond par jour, offrir du temps) : dans « 🎮 Jeu », en bas de l'écran.</p>
+          <p>Effacer toute la progression : étoiles, médailles, stickers, dessins, niveaux et temps de jeu gagné. Utile quand l'enfant a tout terminé et veut recommencer.</p>
           <button type="button" class="danger" id="bouton-effacer">Effacer la progression</button>
           <div id="confirmation-effacer" hidden>
             <label for="saisie-effacer">Pour confirmer, combien font <strong id="question-effacer"></strong> ?</label>

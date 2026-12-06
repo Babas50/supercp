@@ -22,6 +22,7 @@ supercp/
 │   ├── manifest.webmanifest  ← nom, icônes, couleurs pour l'installation
 │   ├── sw.js                 ← service worker (fonctionnement hors connexion)
 │   ├── icones/               ← icônes de l'appli
+│   ├── jeux/pouki/           ← copie du jeu Pouki (récompense « Jeu », voir LISEZMOI.md)
 │   └── js/
 │       ├── app.js            ← écrans et déroulement du jeu
 │       ├── aleatoire.js      ← hasard et anti-répétition
@@ -31,12 +32,15 @@ supercp/
 │       ├── ciel.js           ← ciel animé de L'heure (soleil, lune, coq)
 │       ├── fonds.js          ← fonds animés des autres activités (lettres, boulier...)
 │       ├── ecriture.js       ← écran d'écriture au stylet (tracé, un seul contact)
+│       ├── jeu-pouki.js      ← cadre intégré du jeu Pouki
 │       ├── moteur/
 │       │   ├── question.js   ← règles d'une question et anti-triche
 │       │   ├── memory.js     ← règles du memory
 │       │   ├── progression.js← étoiles, médailles, niveaux, stickers, sauvegarde
 │       │   ├── trace.js      ← vérification d'un tracé (sens, ordre, tolérance)
-│       │   └── reglages-ecriture.js ← réglages de l'écriture (tolérance, paume...)
+│       │   ├── reglages-ecriture.js ← réglages de l'écriture (tolérance, paume...)
+│       │   ├── temps-jeu.js  ← temps de jeu gagné, plafond du jour, séries
+│       │   └── reglages-jeu.js ← barème du temps de jeu (minutes par série...)
 │       ├── donnees/
 │       │   ├── mots.js       ← liste des mots et images (à relire)
 │       │   ├── phrases.js    ← phrases et images (à relire)
@@ -112,6 +116,29 @@ supercp/
 - Réglages faciles à changer dans `src/js/moteur/progression.js` :
   `STICKERS_PAR_SERIE`, `ETOILES_PAR_STICKER`, `ETOILES_EN_PLUS_PAR_SERIE`,
   `ETOILES_PAR_STICKER_MAX`, `ETOILES_PAR_MEDAILLE`.
+
+## Récompense « Jeu » : Pouki le petit dragon
+
+Tuile « 🎮 Jeu » sur l'accueil : le jeu de plate-forme Pouki (copie du dépôt
+`Pouki-aventure`, dans `src/jeux/pouki/`) s'ouvre dans un cadre intégré,
+avec la flèche retour et la maison habituelles. Il marche sans connexion.
+
+- L'enfant **gagne des minutes de jeu** : série de 10 exercices terminée
+  dans une activité = 2 min, série sans erreur = 3 min (au lieu de 2),
+  dessin à colorier gagné = 5 min en plus. Un exercice = une question finie,
+  une paire au memory (pas de série parfaite au memory) ou une lettre tracée.
+  Quitter l'activité recommence la série.
+- Départ à 0 minute. Le temps non utilisé est gardé sur l'appareil.
+- Pendant le jeu, un **chronomètre** décompte (seulement quand l'appli est à
+  l'écran). À zéro, le jeu se ferme et un écran invite à revenir aux exercices.
+  Retour, maison ou porte rose du jeu : le jeu se ferme, le temps restant est gardé.
+- **Réglages parents** (en bas de l'écran Jeu, même multiplication que
+  l'effacement) : plafond par jour (10 min par défaut, ou 5, 15, 20, 30,
+  sans limite) et « Offrir du temps » (+5, +10, +15 min).
+- Barème, taille d'une série, plafond par défaut : `src/js/moteur/reglages-jeu.js`.
+- Effacer la progression remet aussi le temps gagné à zéro (le plafond est gardé).
+- La progression du jeu Pouki est enregistrée par le jeu lui-même sur l'appareil,
+  et elle est partagée avec la version en ligne du jeu (même site github.io).
 
 ## Écriture au stylet
 

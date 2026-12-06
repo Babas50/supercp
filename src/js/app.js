@@ -38,6 +38,31 @@ import { sonBravo, sonErreur } from "./son.js";
 import { activerHorsConnexion, preparerInstallation } from "./installation.js";
 import { creerCiel } from "./ciel.js";
 import { montrerFond } from "./fonds.js";
+import { creerCadrePouki } from "./jeu-pouki.js";
+import {
+  charger as chargerTempsJeu,
+  sauvegarder as sauvegarderTempsJeu,
+  reinitialiser as reinitialiserTempsJeu,
+  ajouterMinutes,
+  changerPlafond,
+  secondesJouables,
+  raisonArret,
+  consommer,
+  formaterChrono,
+  formaterMinutes,
+  nouvelleSerie,
+  compterExercice,
+  minutesDessinGagne,
+} from "./moteur/temps-jeu.js";
+import {
+  EXERCICES_PAR_SERIE,
+  MINUTES_SERIE_TERMINEE,
+  MINUTES_SERIE_PARFAITE,
+  MINUTES_DESSIN_GAGNE,
+  CHOIX_PLAFOND,
+  CHOIX_OFFRIR,
+  ALERTE_FIN_SECONDES,
+} from "./moteur/reglages-jeu.js";
 
 // Liste des matières : nom affiché, icône (emoji), couleur de la tuile
 // et "generer" = la fonction qui fabrique une question,
@@ -72,6 +97,11 @@ const $ = (id) => document.getElementById(id);
 // Progression enregistrée sur l'appareil (localStorage = petit espace de
 // stockage du navigateur, propre à cet appareil, qui survit à la fermeture).
 let progression = charger(window.localStorage);
+
+// Temps de jeu gagné (récompense « Jeu »), lui aussi gardé sur l'appareil.
+let tempsJeu = chargerTempsJeu(window.localStorage);
+// Série d'exercices en cours (10 exercices = des minutes de jeu).
+let serieEnCours = nouvelleSerie();
 
 // État de la partie en cours.
 let matiereEnCours = null;
@@ -127,6 +157,7 @@ function afficherEcran(id) {
 // Arrête ce qui tourne encore dans une partie : délai, ciel, voix.
 function quitterPartie() {
   clearTimeout(minuteur);
+  fermerJeu();
   montrerCiel(false);
   ecriture.arreter();
   document.body.classList.remove("ecriture-active");
@@ -157,6 +188,8 @@ function retourArriere() {
     afficherNiveaux(matiereEnCours); // niveaux à jour (un niveau a pu s'ouvrir)
   } else if (ecran === "ecran-dessin") {
     afficherAlbum();
+  } else if (ecran === "ecran-pouki-jeu") {
+    afficherEcranPouki(); // le jeu se ferme, le temps restant est gardé
   } else {
     retourAccueil();
   }
@@ -195,6 +228,7 @@ for (const matiere of MATIERES) {
 }
 
 $("bouton-album").addEventListener("click", afficherAlbum);
+$("bouton-jeu").addEventListener("click", () => afficherEcranPouki());
 
 // ---------- Choix du niveau ----------
 
@@ -230,6 +264,8 @@ function afficherNiveaux(matiere) {
 function demarrer(matiere, niveau) {
   matiereEnCours = matiere;
   niveauEnCours = niveau;
+  // Nouvelle série d'exercices (pas de série « parfaite » au memory).
+  serieEnCours = nouvelleSerie(matiere.jeu !== "memory");
   if (matiere.jeu === "memory") {
     demarrerMemory(niveau);
     return;
@@ -318,6 +354,14 @@ function enregistrer(resultat) {
     feter("🎨", `Bravo ! Tu as gagné le dessin « ${scenePourSerie(gain.nouveauDessin).titre} » ! Va le voir dans ton album.`);
   }
   if (gain.niveauDebloque) feter("🔓", `Bravo ! Le niveau ${gain.niveauDebloque} est débloqué !`);
+
+  // Temps de jeu : une série d'exercices terminée, un dessin gagné.
+  const serie = compterExercice(serieEnCours, resultat.type);
+  serieEnCours = serie.serie;
+  if (serie.minutes > 0) {
+    gagnerTempsJeu(serie.minutes, serie.parfaite ? "Série parfaite !" : "Série terminée !");
+  }
+  if (gain.nouveauDessin !== null) gagnerTempsJeu(minutesDessinGagne(), "Dessin gagné !");
 }
 
 // Réponse trouvée ou montrée : affiche l'énoncé complet s'il y en a un (ex. la phrase sans trou).
@@ -796,6 +840,9 @@ const verrouEffacement = creerVerrouAdulte({
   messageErreur: "Ce n'est pas la bonne réponse. Rien n'a été effacé.",
   action(message) {
     progression = reinitialiser(window.localStorage);
+    tempsJeu = reinitialiserTempsJeu(tempsJeu);
+    sauvegarderTempsJeu(window.localStorage, tempsJeu);
+    afficherBadgeTemps();
     message.textContent = "C'est fait : la progression est remise à zéro.";
     afficherEtoiles();
     afficherAlbum();
@@ -803,6 +850,186 @@ const verrouEffacement = creerVerrouAdulte({
 });
 
 $("bouton-effacer").addEventListener("click", () => verrouEffacement.ouvrir());
+
+// ---------- Récompense « Jeu » : Pouki le petit dragon ----------
+// L'enfant gagne des minutes de jeu (réglages dans moteur/reglages-jeu.js).
+// Le jeu s'ouvre dans un cadre intégré ; un chronomètre décompte le temps
+// pendant que le jeu est affiché. À zéro, le cadre se ferme.
+
+const cadrePouki = creerCadrePouki($("cadre-jeu"), {
+  // Porte rose du jeu : on revient à l'écran Jeu, le temps restant est gardé.
+  surQuitter: () => afficherEcranPouki(),
+});
+let chrono = null; // décompte en cours (setInterval)
+let dernierTop = 0; // moment du dernier décompte
+
+function enregistrerTempsJeu() {
+  sauvegarderTempsJeu(window.localStorage, tempsJeu);
+  afficherBadgeTemps();
+}
+
+function gagnerTempsJeu(minutes, raison) {
+  tempsJeu = ajouterMinutes(tempsJeu, minutes);
+  enregistrerTempsJeu();
+  feter("🎮", `${raison} +${minutes} minute${minutes > 1 ? "s" : ""} de jeu !`);
+}
+
+// La tuile de l'accueil montre le temps gagné.
+function afficherBadgeTemps() {
+  $("badge-temps").textContent = formaterMinutes(tempsJeu.solde);
+}
+
+function afficherEcranPouki() {
+  fermerJeu();
+  majEcranPouki();
+  verrouTemps.fermer();
+  $("reglages-temps").hidden = true;
+  choisirFond(null);
+  afficherEcran("ecran-pouki");
+}
+
+// Temps gagné, bouton Jouer et barème (aussi après un réglage parent).
+function majEcranPouki() {
+  const jouable = secondesJouables(tempsJeu);
+  const raison = raisonArret(tempsJeu);
+  $("temps-gagne").textContent =
+    tempsJeu.solde > 0 ? `Tu as ⏱️ ${formaterMinutes(tempsJeu.solde)} de jeu !` : "Tu n'as pas encore de temps de jeu.";
+  $("bouton-jouer").disabled = jouable <= 0;
+  $("message-pouki").textContent =
+    raison === "plafond"
+      ? "Tu as assez joué pour aujourd'hui. Reviens demain !"
+      : raison === "solde"
+        ? "Fais des exercices pour gagner du temps de jeu !"
+        : jouable < tempsJeu.solde
+          ? `Aujourd'hui, tu peux jouer ${formaterMinutes(jouable)}.`
+          : "";
+  // Le barème, avec les valeurs du fichier de réglages.
+  $("bareme").innerHTML = "";
+  for (const [icone, texte] of [
+    ["🎯", `${EXERCICES_PAR_SERIE} exercices à la suite : ${MINUTES_SERIE_TERMINEE} min`],
+    ["🌟", `${EXERCICES_PAR_SERIE} exercices sans erreur : ${MINUTES_SERIE_PARFAITE} min`],
+    ["🎨", `Un dessin gagné : ${MINUTES_DESSIN_GAGNE} min en plus`],
+  ]) {
+    const ligne = document.createElement("li");
+    ligne.innerHTML = `<span aria-hidden="true">${icone}</span> `;
+    ligne.append(texte);
+    $("bareme").appendChild(ligne);
+  }
+}
+
+function jouer() {
+  if (secondesJouables(tempsJeu) <= 0) {
+    afficherEcranPouki();
+    return;
+  }
+  arreterLecture();
+  afficherEcran("ecran-pouki-jeu");
+  document.body.classList.add("jeu-actif");
+  afficherChrono();
+  cadrePouki.ouvrir();
+  dernierTop = Date.now();
+  chrono = setInterval(decompter, 1000);
+}
+
+// Chaque seconde : le temps passé est retiré, seulement si l'appli est à
+// l'écran (onglet caché, téléphone en veille : le temps ne compte pas).
+function decompter() {
+  const maintenant = Date.now();
+  // Plafonné à 2 s : après une mise en veille, on ne retire pas tout d'un coup.
+  const ecoule = Math.min(2, (maintenant - dernierTop) / 1000);
+  dernierTop = maintenant;
+  if (document.visibilityState !== "visible") return;
+  tempsJeu = consommer(tempsJeu, ecoule);
+  enregistrerTempsJeu();
+  afficherChrono();
+  if (secondesJouables(tempsJeu) <= 0) finDuJeu();
+}
+
+function afficherChrono() {
+  const reste = secondesJouables(tempsJeu);
+  $("chrono-temps").textContent = formaterChrono(reste);
+  $("chrono").classList.toggle("alerte", reste <= ALERTE_FIN_SECONDES);
+}
+
+function fermerJeu() {
+  clearInterval(chrono);
+  chrono = null;
+  cadrePouki.fermer();
+  document.body.classList.remove("jeu-actif");
+}
+
+function finDuJeu() {
+  const raison = raisonArret(tempsJeu);
+  fermerJeu();
+  $("titre-fin-jeu").textContent = "Le temps de jeu est fini !";
+  const texte =
+    raison === "plafond"
+      ? "Tu as assez joué pour aujourd'hui. Viens faire des exercices, et tu rejoueras demain !"
+      : "Fais des exercices pour gagner du temps de jeu !";
+  $("texte-fin-jeu").textContent = texte;
+  afficherEcran("ecran-pouki-fin");
+  lire(`Le temps de jeu est fini ! ${texte}`);
+}
+
+// Quand l'appli revient à l'écran, on ne compte pas le temps passé ailleurs.
+document.addEventListener("visibilitychange", () => {
+  dernierTop = Date.now();
+});
+
+$("bouton-jouer").addEventListener("click", jouer);
+$("bouton-exercices").addEventListener("click", retourAccueil);
+
+// Réglages parents du temps de jeu : derrière le même verrou adulte.
+const verrouTemps = creerVerrouAdulte({
+  prefixe: "temps",
+  messageErreur: "Ce n'est pas la bonne réponse.",
+  action: () => afficherReglagesTemps(),
+});
+
+$("bouton-regler-temps").addEventListener("click", () => {
+  $("reglages-temps").hidden = true;
+  verrouTemps.ouvrir();
+});
+
+function afficherReglagesTemps(info = "") {
+  $("reglages-temps").hidden = false;
+  majEcranPouki();
+  const plafond = tempsJeu.plafondMinutes;
+  $("etat-temps").textContent =
+    `Temps gagné : ${formaterMinutes(tempsJeu.solde)}. ` +
+    `Joué aujourd'hui : ${formaterMinutes(tempsJeu.joueAujourdhui)}. ` +
+    `Peut encore jouer aujourd'hui : ${formaterMinutes(secondesJouables(tempsJeu))}.` +
+    (info ? ` ${info}` : "");
+  const zonePlafond = $("choix-plafond");
+  zonePlafond.innerHTML = "";
+  for (const minutes of CHOIX_PLAFOND) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.textContent = minutes === 0 ? "Sans limite" : `${minutes} min`;
+    bouton.setAttribute("aria-pressed", String(minutes === plafond));
+    bouton.addEventListener("click", () => {
+      tempsJeu = changerPlafond(tempsJeu, minutes);
+      enregistrerTempsJeu();
+      afficherReglagesTemps("Plafond enregistré.");
+    });
+    zonePlafond.appendChild(bouton);
+  }
+  const zoneOffrir = $("choix-offrir");
+  zoneOffrir.innerHTML = "";
+  for (const minutes of CHOIX_OFFRIR) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.textContent = `🎁 +${minutes} min`;
+    bouton.addEventListener("click", () => {
+      tempsJeu = ajouterMinutes(tempsJeu, minutes);
+      enregistrerTempsJeu();
+      afficherReglagesTemps(`${minutes} min offertes.`);
+    });
+    zoneOffrir.appendChild(bouton);
+  }
+}
+
+afficherBadgeTemps();
 
 // ---------- Installation sur l'appareil ----------
 
