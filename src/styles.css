@@ -52,9 +52,14 @@ body {
 }
 
 .score {
+  display: flex;
+  flex-wrap: wrap; /* petit écran : les compteurs passent à la ligne */
+  justify-content: flex-end;
+  gap: 0.2rem 0.8rem;
   margin: 0;
   font-size: 1.4rem;
   font-weight: bold;
+  white-space: nowrap;
 }
 
 main {
@@ -304,6 +309,209 @@ main {
   background: #dfe6e9;
   color: #b2bec3;
   font-weight: bold;
+}
+
+/* ---------- Totaux, dessin en cours et dessins gagnés ---------- */
+
+.totaux {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.total {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: white;
+  font-size: 1.15rem;
+  font-weight: bold;
+  box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.15);
+}
+
+.sous-titre {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.dessin-cadre {
+  margin: 0 auto 1rem;
+  max-width: 50rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.15);
+}
+
+/* Les dessins (SVG de donnees/dessins.js) : contours noirs, zones blanches. */
+.dessin {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: white;
+}
+
+.dessin * {
+  fill: white;
+  stroke: #2d2a32;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dessin .trait {
+  fill: none;
+}
+
+.dessin .plein {
+  fill: #2d2a32;
+}
+
+.dessin .sans-trait {
+  stroke: none;
+}
+
+/* Morceaux pas encore gagnés : en pointillé gris. */
+.dessin .a-gagner * {
+  stroke: #b2bec3;
+  stroke-width: 3;
+  stroke-dasharray: 9 8;
+  fill: rgb(255 255 255 / 0.6);
+}
+
+.dessin .a-gagner .trait {
+  fill: none;
+}
+
+.dessin .a-gagner .plein {
+  fill: #b2bec3;
+}
+
+.galerie {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.miniature {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.4rem;
+  border: none;
+  border-radius: 1rem;
+  background: white;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: var(--texte);
+  cursor: pointer;
+  box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.15);
+}
+
+.miniature .dessin {
+  border-radius: 0.6rem;
+  pointer-events: none;
+}
+
+.miniature .dessin * {
+  stroke-width: 6; /* traits lisibles même en tout petit */
+}
+
+/* ---------- Coloriage à l'écran ---------- */
+
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.couleur {
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 3px solid white;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px #b2bec3;
+}
+
+.couleur[aria-checked="true"] {
+  box-shadow: 0 0 0 4px var(--texte);
+  transform: scale(1.12);
+}
+
+.coloriage .dessin {
+  cursor: pointer;
+  touch-action: manipulation; /* pas de zoom au double toucher */
+}
+
+.boutons-dessin {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.boutons-dessin button {
+  padding: 0.6rem 1.1rem;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1.05rem;
+  background: white;
+  cursor: pointer;
+  box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.15);
+}
+
+/* ---------- Impression A4 ---------- */
+/* À l'écran, la page d'impression est cachée ; à l'impression, il n'y a
+   qu'elle : le dessin remplit une feuille A4 paysage, avec son titre. */
+
+.impression {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  body {
+    padding: 0;
+    background: white;
+  }
+
+  body > *:not(.impression) {
+    display: none !important;
+  }
+
+  .impression {
+    display: block;
+  }
+
+  .impression-titre {
+    margin: 0 0 3mm;
+    font-size: 16pt;
+    text-align: center;
+  }
+
+  .impression .dessin {
+    width: auto;
+    max-width: 100%;
+    height: 175mm; /* 210 mm de hauteur - marges - titre */
+    margin: 0 auto;
+  }
+
+  /* Couleurs du coloriage imprimées telles quelles. */
+  .impression * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }
 
 /* ---------- Célébration ---------- */

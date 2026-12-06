@@ -30,7 +30,13 @@
     <div class="fond" id="fond" aria-hidden="true" hidden></div>
     <header class="entete">
       <h1>Super CP</h1>
-      <p class="score" aria-live="polite">⭐ <span id="etoiles">0</span></p>
+      <!-- Compteurs toujours visibles : médailles (une toutes les 100 étoiles),
+           étoiles du palier en cours, et nombre total de stickers gagnés. -->
+      <p class="score" aria-live="polite">
+        <span id="score-medailles" hidden>🏅 <span id="medailles">0</span></span>
+        <span>⭐ <span id="etoiles">0</span></span>
+        <span class="score-stickers">📒 <span id="total-stickers">0</span></span>
+      </p>
     </header>
 
     <main>
@@ -80,14 +86,26 @@
       <!-- Écran : l'album de stickers -->
       <section id="ecran-album" hidden>
         <p class="consigne">📒 Mon album</p>
-        <p class="message" id="info-album"></p>
+        <!-- Totaux : stickers, médailles, étoiles -->
+        <div class="totaux" id="totaux"></div>
+
+        <!-- Dessin en cours : chaque sticker gagné fait apparaître un morceau -->
+        <h2 class="sous-titre" id="titre-serie"></h2>
+        <div class="dessin-cadre" id="dessin-en-cours"></div>
         <div class="album" id="album"></div>
+        <p class="message" id="info-album"></p>
+
+        <!-- Dessins gagnés : on les garde pour toujours -->
+        <h2 class="sous-titre">🎨 Mes dessins gagnés</h2>
+        <div class="galerie" id="galerie"></div>
+        <p class="message" id="info-galerie"></p>
         <button type="button" class="retour" data-retour>🏠 Accueil</button>
 
         <!-- Espace parents : discret, en bas de l'album -->
         <details class="parents">
           <summary>⚙️ Espace parents</summary>
-          <p>Effacer toute la progression : étoiles, stickers et niveaux. Utile quand l'enfant a tout terminé et veut recommencer.</p>
+          <p>Imprimer : choisir le format A4, orientation paysage (normalement réglée toute seule).</p>
+          <p>Effacer toute la progression : étoiles, médailles, stickers, dessins et niveaux. Utile quand l'enfant a tout terminé et veut recommencer.</p>
           <button type="button" class="danger" id="bouton-effacer">Effacer la progression</button>
           <div id="confirmation-effacer" hidden>
             <label for="saisie-parent">Pour confirmer, combien font <strong id="question-parent"></strong> ?</label>
@@ -99,6 +117,19 @@
           </div>
           <p id="message-parents" role="status"></p>
         </details>
+      </section>
+
+      <!-- Écran : un dessin gagné, à colorier à l'écran ou à imprimer -->
+      <section id="ecran-dessin" hidden>
+        <p class="consigne" id="titre-dessin"></p>
+        <div class="palette" id="palette" role="radiogroup" aria-label="Couleurs"></div>
+        <div class="dessin-cadre coloriage" id="coloriage"></div>
+        <div class="boutons-dessin">
+          <button type="button" id="imprimer-vierge">🖨️ Imprimer pour colorier</button>
+          <button type="button" id="imprimer-colorie">🖨️ Imprimer mon coloriage</button>
+          <button type="button" id="effacer-couleurs">🧽 Tout effacer</button>
+        </div>
+        <button type="button" class="retour" id="retour-album">📒 Mon album</button>
       </section>
 
       <!-- Écran 2 : le choix du niveau (caché au départ grâce à "hidden") -->
@@ -119,6 +150,9 @@
         <button type="button" class="retour" data-retour>🏠 Accueil</button>
       </section>
     </main>
+
+    <!-- Page imprimée : seul ce bloc apparaît sur la feuille (voir @media print). -->
+    <div id="impression" class="impression" aria-hidden="true"></div>
 
     <!-- type="module" : permet d'utiliser import / export dans le navigateur -->
     <script type="module" src="js/app.js"></script>
