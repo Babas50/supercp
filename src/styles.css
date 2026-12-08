@@ -1733,3 +1733,318 @@ body.jeu-actif .chrono {
     min-height: 3.75rem;
   }
 }
+
+/* ---------- Puzzle ---------- */
+
+/* --puzzle-largeur : largeur de l'image, calculée par app.js pour tout voir sans défiler.
+   --puzzle-bac : les pièces du bac sont plus petites que sur l'image. */
+.puzzle-zone {
+  --puzzle-largeur: 20rem;
+  --puzzle-bac: 0.62;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+#ecran-puzzle .consigne {
+  margin: 0.25rem auto 0.6rem;
+}
+
+/* Petit téléphone : la consigne tient sur une ligne. */
+@media (max-width: 420px) {
+  #ecran-puzzle .consigne {
+    font-size: 1.2rem;
+  }
+}
+
+#ecran-puzzle .ecouter {
+  margin: 0;
+}
+
+/* Message (bien placée, pas ici, bravo) : pastille blanche, lisible sur le décor. */
+#puzzle-message {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0.1rem 0.9rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.88);
+}
+
+#puzzle-message:empty {
+  background: none;
+}
+
+/* Portrait : le nom, Écouter, l'image puis le bac, les uns sous les autres. */
+.puzzle-droite {
+  display: contents;
+}
+
+.puzzle-nom { order: 1; }
+#puzzle-ecouter { order: 2; }
+.puzzle-gauche { order: 3; }
+#puzzle-message { order: 4; }
+.puzzle-bac { order: 5; }
+.tuile-suivant { order: 6; }
+
+/* Paysage : l'image à gauche ; le nom, Écouter et le bac à droite. */
+@media (min-aspect-ratio: 1/1) {
+  .puzzle-zone {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .puzzle-droite {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 30rem;
+  }
+
+  .puzzle-droite .puzzle-bac {
+    width: 100%;
+  }
+
+  .puzzle-gauche {
+    order: 0; /* l'image d'abord, à gauche */
+  }
+
+  .puzzle-nom {
+    font-size: clamp(1.8rem, 4.2vw, 3rem);
+  }
+}
+
+.puzzle-nom {
+  margin: 0;
+  padding: 0.1rem 0.9rem;
+  border-radius: 1rem;
+  font-size: clamp(2rem, 9vw, 3.4rem);
+  font-weight: bold;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap; /* l'article reste avec le nom */
+  background: white;
+  box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.12);
+}
+
+.puzzle-article {
+  color: #636e72;
+}
+
+/* Syllabes de deux couleurs, pour aider à lire (l'article est le 1er enfant). */
+.puzzle-syllabe:nth-child(even) {
+  color: #e74c3c;
+}
+
+.puzzle-syllabe:nth-child(odd) {
+  color: #2980b9;
+}
+
+.puzzle-zone.fini .puzzle-nom {
+  animation: saut 0.5s;
+}
+
+/* L'image : un cadre blanc, toujours au format 4:3. */
+.puzzle-plateau {
+  position: relative;
+  width: var(--puzzle-largeur);
+  aspect-ratio: 4 / 3;
+  border-radius: 0.4rem;
+  background: white;
+  box-shadow: 0 0 0 0.35rem white, 0 0.5rem 0 0.15rem rgb(0 0 0 / 0.12);
+}
+
+.puzzle-plateau > svg,
+.puzzle-poses,
+.puzzle-cibles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* L'image d'origine : invisible (taille nulle, mais pas "display: none" qui
+   empêcherait ses dégradés de s'afficher dans les pièces). */
+.puzzle-plateau > .puzzle-source {
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Niveau 1 : le modèle pâle aide à placer les pièces. */
+.puzzle-guide {
+  opacity: 0.3;
+}
+
+/* Contour des cases vides, en pointillés. */
+.puzzle-cases path {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.28);
+  stroke-width: 2;
+  stroke-dasharray: 7 6;
+  vector-effect: non-scaling-stroke;
+}
+
+.puzzle-cibles {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes), 1fr);
+  grid-template-rows: repeat(var(--lignes), 1fr);
+}
+
+.puzzle-cible {
+  padding: 0;
+  border: none;
+  border-radius: 0.3rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.puzzle-cible:disabled {
+  cursor: default;
+}
+
+/* Pièce choisie : les cases vides attendent d'être touchées. */
+.puzzle-plateau.en-attente .puzzle-cible:not(:disabled) {
+  box-shadow: inset 0 0 0 0.15rem rgb(39 174 96 / 0.5);
+}
+
+/* Case sous la pièce glissée. */
+.puzzle-cible.survol {
+  background: rgb(46 204 113 / 0.22);
+  box-shadow: inset 0 0 0 0.25rem #2ecc71;
+}
+
+.puzzle-cible:focus-visible {
+  outline: 0.2rem solid var(--texte);
+  outline-offset: -0.2rem;
+}
+
+.puzzle-poses {
+  pointer-events: none; /* les touchers passent aux cases dessous */
+}
+
+.puzzle-posee {
+  position: absolute;
+  animation: saut 0.35s;
+}
+
+.puzzle-posee svg,
+.puzzle-piece svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Contour blanc des pièces, comme un vrai puzzle. */
+.puzzle-contour {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.9);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Puzzle fini : l'image entière apparaît par-dessus, sans les traits. */
+.puzzle-complet {
+  opacity: 0;
+  transition: opacity 0.8s;
+  pointer-events: none;
+}
+
+.puzzle-plateau.fini {
+  box-shadow: 0 0 0 0.35rem #ffd166, 0 0.5rem 1rem 0.2rem rgb(0 0 0 / 0.18);
+}
+
+.puzzle-plateau.fini .puzzle-complet {
+  opacity: 1;
+}
+
+.puzzle-plateau.fini .puzzle-cibles {
+  display: none;
+}
+
+/* Le bac des pièces à placer. */
+.puzzle-bac {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0.35rem;
+  width: var(--puzzle-largeur);
+  min-height: 4rem;
+  padding: 0.4rem;
+  border: 0.2rem dashed #f5c48f;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.75);
+}
+
+.puzzle-zone.fini .puzzle-bac {
+  display: none;
+}
+
+.puzzle-piece {
+  width: calc(var(--puzzle-largeur) * var(--fl) * var(--puzzle-bac));
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: grab;
+  touch-action: none; /* glisser la pièce, pas la page */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  filter: drop-shadow(0 0.15rem 0.12rem rgb(0 0 0 / 0.3));
+  transition: transform 0.15s;
+}
+
+.puzzle-piece.choisie {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 0.25rem #27ae60) drop-shadow(0 0 0.15rem #27ae60);
+}
+
+.puzzle-piece.glisse {
+  position: fixed;
+  z-index: 30; /* au-dessus de l'en-tête */
+  transform: none;
+  transition: none;
+  cursor: grabbing;
+  pointer-events: none;
+  filter: drop-shadow(0 0.6rem 0.5rem rgb(0 0 0 / 0.35));
+}
+
+.puzzle-piece.secoue {
+  animation: secousse 0.4s;
+}
+
+.puzzle-piece:focus-visible {
+  outline: 0.2rem solid var(--texte);
+  outline-offset: 0.1rem;
+  border-radius: 0.3rem;
+}
+
+.tuile-suivant {
+  width: auto;
+  margin: 0.3rem auto 0;
+  background: #27ae60;
+}
+
+/* Téléphone en paysage (peu de hauteur) : tout se resserre. */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  #ecran-puzzle .consigne {
+    margin: 0 auto 0.3rem;
+    font-size: 1.15rem;
+  }
+
+  .puzzle-nom {
+    font-size: 2rem;
+  }
+
+  #puzzle-message {
+    min-height: 1.5rem;
+    font-size: 1.1rem;
+  }
+}

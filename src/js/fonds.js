@@ -165,6 +165,21 @@ function memory() {
     .join("");
 }
 
+function puzzle() {
+  // Des pièces de puzzle et des animaux qui montent doucement.
+  return ["🧩", "🦁", "🐘", "🧩", "🦕", "🐸", "🧩", "🦊", "🐢"]
+    .map((e, i) =>
+      particule(e, "f-monte", {
+        x: 4 + i * 11,
+        duree: 26 + ((i * 7) % 12),
+        delai: (i * 5.7) % 26,
+        taille: 2 + (i % 3) * 0.6,
+        opacite: 0.2,
+      }),
+    )
+    .join("");
+}
+
 function dictee() {
   const ondes = [0, 1.5, 3].map((a) => `<span class="f-onde" style="--a:-${a}s"></span>`).join("");
   const notes = ["♪", "♫", "♪", "♬"]
@@ -242,6 +257,7 @@ export const FONDS = {
   soustractions: { teinte: "#eef6fd", dessiner: soustractions },
   anglais: { teinte: "#f6f0fb", dessiner: anglais },
   memory: { teinte: "#fdf0f6", dessiner: memory },
+  puzzle: { teinte: "#fbf3ea", dessiner: puzzle },
   dictee: { teinte: "#eefaf6", dessiner: dictee },
   formes: { teinte: "#eef4fb", dessiner: formes },
   calendrier: { teinte: "#f7f1fb", dessiner: calendrier },

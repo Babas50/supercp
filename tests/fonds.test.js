@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { FONDS } from "../src/js/fonds.js";
 
 // Toutes les activités ont un décor, sauf L'heure (qui a son ciel).
-const ACTIVITES = ["lettres", "chiffres", "mots", "phrases", "additions", "soustractions", "anglais", "memory", "dictee", "formes", "calendrier"];
+const ACTIVITES = ["lettres", "chiffres", "mots", "phrases", "additions", "soustractions", "anglais", "memory", "puzzle", "dictee", "formes", "calendrier"];
 
 test("chaque activité (sauf L'heure) et l'album ont un fond", () => {
   for (const id of [...ACTIVITES, "album"]) assert.ok(FONDS[id], `fond manquant : ${id}`);
