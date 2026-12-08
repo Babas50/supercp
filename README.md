@@ -1,7 +1,7 @@
 # Super CP
 
 Application d'apprentissage pour les enfants de CP : lettres, chiffres, mots,
-phrases, additions, soustractions, anglais, memory, dictée, heure, formes,
+phrases, additions, soustractions, anglais, memory, puzzle, dictée, heure, formes,
 jours et mois. Fun, colorée, avec niveaux de difficulté et récompenses.
 
 Elle fonctionne dans un navigateur et s'**installe** sur Android, iPhone,
@@ -35,6 +35,7 @@ supercp/
 │       ├── moteur/
 │       │   ├── question.js   ← règles d'une question et anti-triche
 │       │   ├── memory.js     ← règles du memory
+│       │   ├── puzzle.js     ← règles du puzzle (découpe à encoches, placement, choix des images)
 │       │   ├── lecture-mots.js ← règles du jeu « Lis les mots » (mots vus, mécaniques)
 │       │   ├── progression.js← étoiles, médailles, niveaux, stickers, sauvegarde
 │       │   ├── temps-jeu.js  ← temps de jeu gagné, plafond du jour, séries
@@ -44,7 +45,8 @@ supercp/
 │       │   ├── lecture-mots.js ← mots du jeu « Lis les mots », par niveau (à relire)
 │       │   ├── phrases.js    ← phrases et images (à relire)
 │       │   ├── anglais.js    ← vocabulaire anglais (à relire)
-│       │   └── dessins.js    ← dessins à colorier (une scène par série de stickers)
+│       │   ├── dessins.js    ← dessins à colorier (une scène par série de stickers)
+│       │   └── puzzle.js     ← images du puzzle : animaux, dinosaures et paysages (à relire)
 │       └── matieres/
 │           ├── calcul.js     ← additions et soustractions
 │           ├── lettres.js    ← lettres
@@ -95,7 +97,7 @@ supercp/
 
 ## Jeu « Lis les mots »
 
-Tuile « 🧩 Lis les mots » sur l'accueil. Trois mécaniques mélangées :
+Tuile « 📚 Lis les mots » sur l'accueil. Trois mécaniques mélangées :
 remettre les syllabes dans l'ordre, lire un mot et choisir la bonne image,
 écouter un mot et choisir la bonne écriture (dont une avec une petite faute).
 
@@ -109,6 +111,27 @@ remettre les syllabes dans l'ordre, lire un mot et choisir la bonne image,
   exercices). Mêmes stickers, médailles, déblocage et temps de jeu que les autres.
 - Les mots sont dans `src/js/donnees/lecture-mots.js` : syllabes séparées par
   un tiret (`lu-ne`), émoji facultatif.
+
+## Jeu « Puzzle »
+
+Tuile « 🧩 Puzzle » sur l'accueil. Une image d'animal dans son paysage
+(savane, mer, forêt, montagne, mare, jungle, désert...) est découpée en pièces
+à encoches, mélangées dans un bac. L'enfant les glisse au doigt, au stylet ou
+à la souris vers leur place. On peut aussi toucher une pièce puis toucher sa
+case (ou utiliser le clavier).
+
+- Le nom de l'animal est écrit en grand, syllabes de deux couleurs
+  (le li·on), avec un bouton 🔊 Écouter : c'est aussi un exercice de lecture.
+- Niveau 1 : 6 pièces, avec le modèle pâle en fond ; niveau 2 : 9 pièces ;
+  niveau 3 : 12 pièces. Le niveau suivant s'ouvre après 18 pièces bien placées
+  (`PIECES_POUR_DEBLOQUER`).
+- Une étoile par pièce bien placée. Une pièce posée au mauvais endroit retourne
+  dans le bac, **sans perdre d'étoile** (comme au memory). Puzzle fini : l'image
+  entière apparaît, « Bravo ! C'est le lion ! », puis « Puzzle suivant ».
+- De temps en temps (une fois sur 5 environ, jamais deux de suite) un
+  dinosaure, avec son vrai nom. Jamais une image vue parmi les 5 dernières.
+- Les images sont dessinées en SVG dans `src/js/donnees/puzzle.js` (rien à
+  télécharger : le puzzle marche sans connexion).
 
 ## Progression et récompenses
 

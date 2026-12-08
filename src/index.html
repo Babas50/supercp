@@ -164,6 +164,27 @@
         <p id="message-memory" class="message" role="status"></p>
       </section>
 
+      <!-- Écran : le puzzle (voir la partie « Puzzle » de js/app.js) -->
+      <section id="ecran-puzzle" hidden>
+        <p class="consigne" id="puzzle-consigne">Remets les pièces à leur place&nbsp;!</p>
+        <div class="puzzle-zone" id="puzzle-zone">
+          <div class="puzzle-gauche">
+            <!-- L'image : cases vides (pointillés), modèle pâle au niveau 1, pièces posées -->
+            <div class="puzzle-plateau" id="puzzle-plateau"></div>
+          </div>
+          <div class="puzzle-droite">
+            <p class="puzzle-nom" id="puzzle-nom"></p>
+            <button type="button" class="ecouter" id="puzzle-ecouter">🔊 Écouter</button>
+            <p id="puzzle-message" class="message" role="status"></p>
+            <!-- Les pièces mélangées, à glisser vers l'image (ou toucher puis toucher la case) -->
+            <div class="puzzle-bac" id="puzzle-bac" aria-label="Pièces à placer"></div>
+            <button type="button" class="tuile tuile-suivant" id="puzzle-suivant" hidden>
+              <span class="icone" aria-hidden="true">▶️</span>Puzzle suivant
+            </button>
+          </div>
+        </div>
+      </section>
+
       <!-- Écran : l'album de stickers -->
       <section id="ecran-album" hidden>
         <p class="consigne">📒 Mon album</p>

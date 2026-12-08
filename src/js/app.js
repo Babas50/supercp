@@ -32,6 +32,18 @@ import { genererForme } from "./matieres/formes.js";
 import { genererCalendrier } from "./matieres/calendrier.js";
 import { creerPartie, toucherCarte, cacherRatees } from "./moteur/memory.js";
 import {
+  LARGEUR as LARGEUR_PUZZLE,
+  HAUTEUR as HAUTEUR_PUZZLE,
+  PIECES_POUR_DEBLOQUER,
+  creerPuzzle,
+  cadrePiece,
+  cheminPiece,
+  caseSousPoint,
+  deposerPiece,
+  tirerScene,
+} from "./moteur/puzzle.js";
+import { SCENES_PUZZLE, nomScene } from "./donnees/puzzle.js";
+import {
   chargerMemoire,
   sauvegarderMemoire,
   effacerMemoire,
@@ -87,7 +99,7 @@ const MATIERES = [
   {
     id: "lecture-mots",
     nom: "Lis les mots",
-    icone: "🧩",
+    icone: "📚",
     couleur: "#e17055",
     jeu: "lecture",
     seuil: MOTS_POUR_DEBLOQUER,
@@ -98,6 +110,17 @@ const MATIERES = [
   { id: "soustractions", nom: "Soustractions", icone: "➖", couleur: "#3498db", generer: genererSoustraction },
   { id: "anglais", nom: "Anglais", icone: "🇬🇧", couleur: "#9b59b6", generer: genererAnglais },
   { id: "memory", nom: "Memory", icone: "🃏", couleur: "#e84393", jeu: "memory" },
+  // Puzzle : une image d'animal (ou de dinosaure) dans son paysage, avec son nom à lire.
+  {
+    id: "puzzle",
+    nom: "Puzzle",
+    icone: "🧩",
+    couleur: "#b5651d",
+    jeu: "puzzle",
+    seuil: PIECES_POUR_DEBLOQUER,
+    unite: ["pièce bien placée", "pièces bien placées"],
+    detailNiveaux: { 1: "6 pièces", 2: "9 pièces", 3: "12 pièces" },
+  },
   { id: "dictee", nom: "Dictée", icone: "👂", couleur: "#16a085", generer: genererDictee },
   { id: "heure", nom: "L'heure", icone: "🕒", couleur: "#d35400", generer: genererHeure, ciel: true },
   { id: "formes", nom: "Formes", icone: "🔺", couleur: "#2980b9", generer: genererForme },
@@ -178,6 +201,7 @@ function afficherEcran(id) {
 // Arrête ce qui tourne encore dans une partie : délai, ciel, voix.
 function quitterPartie() {
   clearTimeout(minuteur);
+  lacherPiece(); // une pièce de puzzle tenue au doigt retourne dans le bac
   fermerJeu();
   montrerCiel(false);
   arreterLecture(); // ne lève jamais d'erreur
@@ -201,7 +225,8 @@ function retourAccueil() {
 // jeu ou memory -> choix du niveau ; dessin -> album ; le reste -> accueil.
 function retourArriere() {
   const ecran = document.querySelector("main > section:not([hidden])")?.id;
-  if ((ecran === "ecran-jeu" || ecran === "ecran-memory" || ecran === "ecran-lecture") && matiereEnCours) {
+  const ecransDePartie = ["ecran-jeu", "ecran-memory", "ecran-lecture", "ecran-puzzle"];
+  if (ecransDePartie.includes(ecran) && matiereEnCours) {
     quitterPartie();
     afficherNiveaux(matiereEnCours); // niveaux à jour (un niveau a pu s'ouvrir)
   } else if (ecran === "ecran-dessin") {
@@ -263,7 +288,8 @@ function afficherNiveaux(matiere) {
       const manque = reussitesManquantes(progression, matiere.id, niveau.numero, matiere.seuil);
       bouton.classList.add("verrouille");
       bouton.disabled = true;
-      bouton.textContent = `🔒 ${niveau.nom} : encore ${manque} bonne${manque > 1 ? "s" : ""} réponse${manque > 1 ? "s" : ""} au niveau ${niveau.numero - 1}`;
+      const [un, plusieurs] = matiere.unite ?? ["bonne réponse", "bonnes réponses"];
+      bouton.textContent = `🔒 ${niveau.nom} : encore ${manque} ${manque > 1 ? plusieurs : un} au niveau ${niveau.numero - 1}`;
     }
     zone.appendChild(bouton);
   }
@@ -277,14 +303,19 @@ function afficherNiveaux(matiere) {
 function demarrer(matiere, niveau) {
   matiereEnCours = matiere;
   niveauEnCours = niveau;
-  // Nouvelle série d'exercices (pas de série « parfaite » au memory).
-  serieEnCours = nouvelleSerie(matiere.jeu !== "memory");
+  // Nouvelle série d'exercices (pas de série « parfaite » au memory ni au puzzle :
+  // y essayer fait partie du jeu).
+  serieEnCours = nouvelleSerie(matiere.jeu !== "memory" && matiere.jeu !== "puzzle");
   if (matiere.jeu === "memory") {
     demarrerMemory(niveau);
     return;
   }
   if (matiere.jeu === "lecture") {
     demarrerLecture(niveau);
+    return;
+  }
+  if (matiere.jeu === "puzzle") {
+    demarrerPuzzle(niveau);
     return;
   }
   // sansRepetition : jamais deux fois la même question de suite.
@@ -695,6 +726,281 @@ function toucher(position) {
     minuteur = setTimeout(() => demarrerMemory(niveauEnCours), 3500);
   }
 }
+
+// ---------- Puzzle ----------
+// L'image est dessinée une seule fois (un <symbol> SVG), puis chaque pièce la
+// réutilise, découpée par son contour à encoches (clipPath). Les pièces se
+// glissent au doigt, au stylet ou à la souris (événements "pointer"). On peut
+// aussi toucher une pièce puis toucher sa case (ou utiliser le clavier).
+
+let puzzle = null; // état du puzzle en cours (voir moteur/puzzle.js)
+let scenePuzzle = null; // l'image en cours
+const scenesRecentes = []; // identifiants des dernières images, pour varier
+let pieceChoisie = null; // pièce touchée, en attente de sa case
+let glisse = null; // pièce en train d'être glissée
+
+const SVG_NS = 'xmlns="http://www.w3.org/2000/svg"';
+
+function demarrerPuzzle(niveau) {
+  lacherPiece();
+  puzzle = creerPuzzle(niveau);
+  scenePuzzle = tirerScene(SCENES_PUZZLE, scenesRecentes);
+  scenesRecentes.push(scenePuzzle.id);
+  if (scenesRecentes.length > 10) scenesRecentes.shift();
+  pieceChoisie = null;
+
+  // Le nom : article en gris, puis les syllabes de deux couleurs.
+  const nom = $("puzzle-nom");
+  nom.innerHTML = "";
+  const article = document.createElement("span");
+  article.className = "puzzle-article";
+  article.textContent = scenePuzzle.article;
+  nom.append(article, scenePuzzle.article.endsWith("'") ? "" : " ");
+  for (const syllabe of scenePuzzle.syllabes) {
+    const morceau = document.createElement("span");
+    morceau.className = "puzzle-syllabe";
+    morceau.textContent = syllabe;
+    nom.appendChild(morceau);
+  }
+  nom.setAttribute("aria-label", nomScene(scenePuzzle));
+
+  dessinerPlateau();
+  dessinerBac();
+  $("puzzle-plateau").classList.remove("fini");
+  $("puzzle-zone").classList.remove("fini");
+  $("puzzle-suivant").hidden = true;
+  $("puzzle-consigne").textContent = "Remets les pièces à leur place\u00a0!";
+  $("puzzle-message").textContent = "";
+  afficherEcran("ecran-puzzle");
+  ajusterPuzzle();
+  lire("Remets les pièces à leur place !");
+}
+
+/** Une pièce en SVG : l'image, découpée par le contour de la pièce. */
+function svgPiece(k) {
+  const c = cadrePiece(puzzle, k);
+  const d = cheminPiece(puzzle, k);
+  return (
+    `<svg ${SVG_NS} viewBox="${c.x} ${c.y} ${c.l} ${c.h}" aria-hidden="true" focusable="false">` +
+    `<clipPath id="puzzle-decoupe-${k}"><path d="${d}"/></clipPath>` +
+    `<use href="#puzzle-image" width="${LARGEUR_PUZZLE}" height="${HAUTEUR_PUZZLE}" clip-path="url(#puzzle-decoupe-${k})"/>` +
+    `<path class="puzzle-contour" d="${d}"/></svg>`
+  );
+}
+
+// Le plateau : l'image (cachée, réutilisée par les pièces), le modèle pâle au
+// niveau 1, le contour des cases en pointillés, et une case à toucher par pièce.
+function dessinerPlateau() {
+  const plateau = $("puzzle-plateau");
+  const vue = `viewBox="0 0 ${LARGEUR_PUZZLE} ${HAUTEUR_PUZZLE}"`;
+  const image = `<use href="#puzzle-image" width="${LARGEUR_PUZZLE}" height="${HAUTEUR_PUZZLE}"/>`;
+  const nombre = puzzle.colonnes * puzzle.lignes;
+  const contours = Array.from({ length: nombre }, (_, k) => `<path d="${cheminPiece(puzzle, k)}"/>`).join("");
+  // Dessins fabriqués par l'appli elle-même (aucune donnée de l'utilisateur) : sans risque.
+  plateau.innerHTML =
+    `<svg ${SVG_NS} class="puzzle-source" aria-hidden="true" focusable="false">` +
+    `<symbol id="puzzle-image" ${vue}>${scenePuzzle.dessin()}</symbol></svg>` +
+    (puzzle.niveau === 1 ? `<svg ${SVG_NS} class="puzzle-guide" ${vue} aria-hidden="true" focusable="false">${image}</svg>` : "") +
+    `<svg ${SVG_NS} class="puzzle-cases" ${vue} aria-hidden="true" focusable="false">${contours}</svg>` +
+    `<div class="puzzle-poses"></div>` +
+    `<svg ${SVG_NS} class="puzzle-complet" ${vue} aria-hidden="true" focusable="false">${image}</svg>`;
+  plateau.style.setProperty("--colonnes", puzzle.colonnes);
+  plateau.style.setProperty("--lignes", puzzle.lignes);
+  // Les cases à toucher (après avoir choisi une pièce), dans l'ordre de lecture.
+  const cases = document.createElement("div");
+  cases.className = "puzzle-cibles";
+  for (let k = 0; k < nombre; k++) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "puzzle-cible";
+    const ligne = Math.floor(k / puzzle.colonnes) + 1;
+    const colonne = (k % puzzle.colonnes) + 1;
+    bouton.setAttribute("aria-label", `Case ligne ${ligne}, colonne ${colonne}`);
+    bouton.addEventListener("click", () => {
+      if (pieceChoisie !== null) essayerPiece(pieceChoisie, k);
+    });
+    cases.appendChild(bouton);
+  }
+  plateau.insertBefore(cases, plateau.querySelector(".puzzle-poses"));
+}
+
+// Les pièces encore à placer, dans l'ordre mélangé du moteur.
+function dessinerBac() {
+  const bac = $("puzzle-bac");
+  bac.innerHTML = "";
+  for (const k of puzzle.bac) {
+    const c = cadrePiece(puzzle, k);
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "puzzle-piece";
+    bouton.classList.toggle("choisie", k === pieceChoisie);
+    bouton.dataset.piece = String(k);
+    bouton.setAttribute("aria-label", `Pièce ${puzzle.bac.indexOf(k) + 1}`);
+    // Taille : celle de la pièce sur l'image, réduite dans le bac (voir styles.css).
+    bouton.style.setProperty("--fl", String(c.l / LARGEUR_PUZZLE));
+    bouton.style.aspectRatio = `${c.l} / ${c.h}`;
+    bouton.innerHTML = svgPiece(k);
+    bouton.addEventListener("pointerdown", (e) => prendrePiece(e, k, bouton));
+    // Clavier (Entrée, Espace) : choisir la pièce, puis choisir sa case.
+    bouton.addEventListener("click", (e) => {
+      if (e.detail === 0) choisirPiece(k);
+    });
+    bac.appendChild(bouton);
+  }
+}
+
+function choisirPiece(k) {
+  pieceChoisie = pieceChoisie === k ? null : k;
+  for (const b of $("puzzle-bac").children) b.classList.toggle("choisie", Number(b.dataset.piece) === pieceChoisie);
+  $("puzzle-plateau").classList.toggle("en-attente", pieceChoisie !== null);
+}
+
+// ----- Glisser une pièce -----
+
+function prendrePiece(e, k, bouton) {
+  if (glisse || !puzzle || e.button > 0) return;
+  e.preventDefault(); // pas de sélection de texte ni de défilement
+  glisse = { k, bouton, id: e.pointerId, x0: e.clientX, y0: e.clientY, bouge: false, dx: 0, dy: 0 };
+  window.addEventListener("pointermove", deplacerPiece);
+  window.addEventListener("pointerup", poserPieceGlissee);
+  window.addEventListener("pointercancel", lacherPiece);
+}
+
+function deplacerPiece(e) {
+  if (!glisse || e.pointerId !== glisse.id) return;
+  const { bouton } = glisse;
+  if (!glisse.bouge) {
+    // Petit mouvement : c'est peut-être un simple toucher.
+    if (Math.hypot(e.clientX - glisse.x0, e.clientY - glisse.y0) < 8) return;
+    glisse.bouge = true;
+    // La pièce prend sa vraie taille (celle de l'image) et suit le doigt.
+    const avant = bouton.getBoundingClientRect();
+    const largeur = $("puzzle-plateau").getBoundingClientRect().width * Number(bouton.style.getPropertyValue("--fl"));
+    const hauteur = largeur * (avant.height / avant.width);
+    // Le point tenu reste au même endroit de la pièce.
+    glisse.dx = ((glisse.x0 - avant.left) / avant.width) * largeur;
+    glisse.dy = ((glisse.y0 - avant.top) / avant.height) * hauteur;
+    bouton.classList.add("glisse");
+    bouton.style.width = `${largeur}px`;
+    bouton.style.height = `${hauteur}px`;
+  }
+  bouton.style.left = `${e.clientX - glisse.dx}px`;
+  bouton.style.top = `${e.clientY - glisse.dy}px`;
+  // La case visée s'éclaire (sans dire si c'est la bonne).
+  const visee = caseVisee(bouton);
+  [...$("puzzle-plateau").querySelectorAll(".puzzle-cible")].forEach((c, i) => c.classList.toggle("survol", i === visee));
+}
+
+/** Case sous le centre de la pièce tenue (le centre de la pièce = le centre de sa case). */
+function caseVisee(bouton) {
+  const p = bouton.getBoundingClientRect();
+  const r = $("puzzle-plateau").getBoundingClientRect();
+  const x = ((p.left + p.width / 2 - r.left) / r.width) * LARGEUR_PUZZLE;
+  const y = ((p.top + p.height / 2 - r.top) / r.height) * HAUTEUR_PUZZLE;
+  return caseSousPoint(puzzle, x, y);
+}
+
+function poserPieceGlissee(e) {
+  if (!glisse || e.pointerId !== glisse.id) return;
+  const { k, bouton, bouge } = glisse;
+  const visee = bouge ? caseVisee(bouton) : null;
+  lacherPiece();
+  if (!bouge) choisirPiece(k); // simple toucher : la pièce est choisie
+  else essayerPiece(k, visee);
+}
+
+/** Arrête de suivre le doigt ; la pièce retourne à sa place dans le bac. */
+function lacherPiece() {
+  window.removeEventListener("pointermove", deplacerPiece);
+  window.removeEventListener("pointerup", poserPieceGlissee);
+  window.removeEventListener("pointercancel", lacherPiece);
+  if (!glisse) return;
+  const { bouton } = glisse;
+  bouton.classList.remove("glisse");
+  for (const prop of ["left", "top", "width", "height"]) bouton.style.removeProperty(prop);
+  document.querySelectorAll(".puzzle-cible.survol").forEach((c) => c.classList.remove("survol"));
+  glisse = null;
+}
+
+// ----- La pièce arrive sur une case -----
+
+function essayerPiece(k, caseChoisie) {
+  const resultat = deposerPiece(puzzle, k, caseChoisie);
+  if (resultat.type === "ignore") return;
+  if (resultat.type === "dehors" || resultat.type === "occupee") return; // retour au bac, sans reproche
+  if (resultat.type === "mauvaise") {
+    sonErreur();
+    $("puzzle-message").textContent = "Pas ici… Regarde bien l'image !";
+    const bouton = $("puzzle-bac").querySelector(`[data-piece="${k}"]`);
+    bouton?.classList.remove("secoue");
+    void bouton?.offsetWidth; // relance l'animation
+    bouton?.classList.add("secoue");
+    return;
+  }
+  // Bien placée : la pièce rejoint l'image.
+  pieceChoisie = null;
+  $("puzzle-plateau").classList.remove("en-attente");
+  const c = cadrePiece(puzzle, k);
+  const posee = document.createElement("div");
+  posee.className = "puzzle-posee";
+  posee.style.left = `${(c.x / LARGEUR_PUZZLE) * 100}%`;
+  posee.style.top = `${(c.y / HAUTEUR_PUZZLE) * 100}%`;
+  posee.style.width = `${(c.l / LARGEUR_PUZZLE) * 100}%`;
+  posee.style.height = `${(c.h / HAUTEUR_PUZZLE) * 100}%`;
+  posee.innerHTML = svgPiece(k);
+  $("puzzle-plateau").querySelector(".puzzle-poses").appendChild(posee);
+  $("puzzle-plateau").querySelectorAll(".puzzle-cible")[k].disabled = true;
+  dessinerBac();
+  sonBravo();
+  enregistrer({ type: "bonne", etoiles: resultat.etoiles });
+  $("puzzle-message").textContent = "Bien placée ! ⭐";
+  if (resultat.type === "fini") finirPuzzle();
+}
+
+function finirPuzzle() {
+  const nom = nomScene(scenePuzzle);
+  $("puzzle-plateau").classList.add("fini"); // l'image entière apparaît, sans les traits
+  $("puzzle-zone").classList.add("fini");
+  $("puzzle-consigne").textContent = "🧩 Bravo, tu as fini le puzzle\u00a0!";
+  const texte = `Bravo ! C'est ${nom} !`;
+  $("puzzle-message").textContent = `🎉 ${texte}`;
+  lire(texte);
+  $("puzzle-suivant").hidden = false;
+  $("puzzle-suivant").focus({ preventScroll: true });
+}
+
+$("puzzle-suivant").addEventListener("click", () => demarrerPuzzle(niveauEnCours));
+$("puzzle-ecouter").addEventListener("click", () => {
+  if (scenePuzzle) lire(nomScene(scenePuzzle), "fr-FR", true);
+});
+
+// Taille de l'image : la plus grande possible sans faire défiler l'écran
+// (le bac et le nom doivent rester visibles). Recalculée quand l'écran tourne.
+function ajusterPuzzle() {
+  const ecran = $("ecran-puzzle");
+  if (ecran.hidden || !puzzle) return;
+  const zone = $("puzzle-zone");
+  const paysage = window.matchMedia("(min-aspect-ratio: 1/1)").matches;
+  const disponible = zone.parentElement.clientWidth;
+  // Paysage : l'image tient dans la hauteur de l'écran (cadre blanc compris).
+  const hauteurLibre = window.innerHeight - (zone.getBoundingClientRect().top + window.scrollY) - 24;
+  let largeur = paysage ? Math.min(disponible * 0.6, (hauteurLibre * 4) / 3) : disponible;
+  // D'abord des pièces un peu plus petites dans le bac, puis une image plus petite.
+  let bac = 0.62;
+  for (let essai = 0; essai < 16; essai++) {
+    zone.style.setProperty("--puzzle-largeur", `${Math.floor(largeur)}px`);
+    zone.style.setProperty("--puzzle-bac", String(bac));
+    const bas = ecran.getBoundingClientRect().bottom + window.scrollY;
+    if (bas <= window.innerHeight || largeur < 200) break;
+    if (bac > 0.46) bac -= 0.08;
+    else largeur *= 0.93;
+  }
+}
+
+window.addEventListener("resize", () => {
+  lacherPiece();
+  ajusterPuzzle();
+});
 
 // ---------- Célébration (sticker gagné, niveau débloqué) ----------
 
