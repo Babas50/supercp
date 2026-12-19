@@ -61,14 +61,45 @@ function retenirInstallee() {
   }
 }
 
-/** Enregistre le service worker (fonctionnement hors connexion). */
-export function activerHorsConnexion() {
+// Toutes les combien de temps l'appli demande à GitHub s'il y a une nouvelle
+// version (au retour à l'écran, et toutes les heures si elle reste ouverte).
+export const ATTENTE_VERIFICATION_MS = 5 * 60 * 1000;
+
+/**
+ * Enregistre le service worker (fonctionnement hors connexion) et guette les
+ * nouvelles versions publiées sur GitHub Pages.
+ * surNouvelleVersion : appelé quand une nouvelle version est prête sur
+ *   l'appareil ; l'appli se recharge alors au bon moment (voir app.js).
+ */
+export function activerHorsConnexion({ surNouvelleVersion = () => {} } = {}) {
   // Les navigateurs n'autorisent le service worker que sur https ou localhost.
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
+  if (!("serviceWorker" in navigator)) return;
+  // Première visite : le service worker prend la main sans que ce soit une
+  // « nouvelle version » (rien à recharger).
+  const dejaControlee = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (dejaControlee) surNouvelleVersion();
+  });
+  navigator.serviceWorker
+    .register("./sw.js")
+    .then((enregistrement) => {
+      // Le navigateur vérifie sw.js à chaque ouverture de l'appli. Mais une
+      // appli installée reste souvent ouverte en arrière-plan pendant des
+      // jours : on vérifie aussi quand elle revient à l'écran.
+      let derniere = Date.now();
+      const verifier = () => {
+        if (Date.now() - derniere < ATTENTE_VERIFICATION_MS) return;
+        derniere = Date.now();
+        enregistrement.update().catch(() => {}); // hors connexion : tant pis
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") verifier();
+      });
+      setInterval(verifier, 60 * 60 * 1000);
+    })
+    .catch(() => {
       // Si ça échoue, l'appli marche quand même, mais seulement en ligne.
     });
-  }
 }
 
 /**

@@ -197,6 +197,9 @@ function afficherEcran(id) {
     history.pushState({ supercp: "activite" }, "");
     etapeHistorique = true;
   }
+  // Retour à l'accueil avec une nouvelle version en attente : on recharge,
+  // après le « retour » dans l'historique que fait retourAccueil.
+  if (surAccueil) setTimeout(rechargerSiNouvelleVersion, 300);
 }
 
 // Arrête ce qui tourne encore dans une partie : délai, ciel, voix.
@@ -1485,7 +1488,18 @@ afficherBadgeTemps();
 
 // ---------- Installation sur l'appareil ----------
 
-activerHorsConnexion();
+// Nouvelle version publiée : l'appli se recharge toute seule, mais seulement
+// sur l'accueil, pour ne jamais couper un exercice, un dessin ou le jeu.
+let nouvelleVersionPrete = false;
+function rechargerSiNouvelleVersion() {
+  if (nouvelleVersionPrete && !$("ecran-accueil").hidden) window.location.reload();
+}
+activerHorsConnexion({
+  surNouvelleVersion: () => {
+    nouvelleVersionPrete = true;
+    rechargerSiNouvelleVersion();
+  },
+});
 preparerInstallation({
   bouton: $("bouton-installer"),
   guideApple: $("guide-apple"),

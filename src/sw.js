@@ -2,8 +2,10 @@
 // Il enregistre les fichiers de l'appli sur l'appareil, pour qu'elle
 // fonctionne même SANS connexion internet (dans la voiture, en avion...).
 
-// IMPORTANT : changez ce numéro à chaque mise à jour de l'appli,
-// sinon les appareils garderont l'ancienne version en mémoire.
+// Numéro de version. À la publication, le workflow (.github/workflows/deploy.yml)
+// lui ajoute le numéro du commit : sw.js change donc à chaque publication, et
+// les appareils téléchargent la nouvelle version tout seuls.
+// Garder cette ligne telle quelle (le workflow la cherche).
 const VERSION = "supercp-v25";
 
 // Liste des fichiers à garder sur l'appareil.
@@ -65,7 +67,11 @@ const FICHIERS = [
 // 1. Installation : on télécharge et on range tous les fichiers.
 self.addEventListener("install", (evenement) => {
   evenement.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(FICHIERS)),
+    // cache: "reload" : on télécharge vraiment sur GitHub, pas dans le cache
+    // du navigateur (qui pourrait encore avoir les anciens fichiers).
+    caches
+      .open(VERSION)
+      .then((cache) => cache.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" })))),
   );
   self.skipWaiting(); // la nouvelle version prend la main tout de suite
 });

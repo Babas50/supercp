@@ -226,9 +226,15 @@ navigateur reste accessible à qui sait s'en servir.
 
 1. Fusionner la pull request dans `main` : le workflow **Publication**
    vérifie le code puis met l'appli en ligne (2 minutes environ).
-2. **Important** : dans `src/sw.js`, augmenter le numéro `VERSION`
-   (`supercp-v1` → `supercp-v2`) quand des fichiers de l'appli changent,
-   sinon les appareils garderont l'ancienne version.
+2. Les tablettes et téléphones se mettent à jour **tout seuls** : la
+   publication ajoute le numéro du commit à `VERSION` dans `src/sw.js`,
+   l'appli voit le changement (à l'ouverture, au retour à l'écran après
+   5 minutes, ou toutes les heures), télécharge la nouvelle version, puis
+   se recharge dès que l'enfant est sur l'accueil (jamais pendant un
+   exercice ou le jeu). Il faut une connexion internet à ce moment-là.
+   Pour forcer : fermer l'appli et la rouvrir, deux fois si besoin.
+   Si un fichier est ajouté, l'ajouter à la liste `FICHIERS` de `src/sw.js`
+   (un test le vérifie).
 3. Si la publication échoue quand même (croix rouge dans **Actions** >
    **Publication**) : bouton **Run workflow** sur la branche `main`.
    Éviter « Re-run failed jobs », qui peut créer un paquet en double.
