@@ -173,7 +173,7 @@ avec la flèche retour et la maison habituelles. Il marche sans connexion.
   du bas de la tablette est cachée, l'en-tête et le chronomètre restent visibles.
   Le geste « retour » du téléphone ne ferme pas le jeu (au plus, il quitte le
   plein écran, qui revient au premier appui dans le jeu). `src/js/plein-ecran.js`.
-- **Réglages parents** (en bas de l'écran Jeu, même multiplication que
+- **Réglages parents** (dans l'Espace parents, même multiplication que
   l'effacement) : plafond par jour (10 min par défaut, ou 5, 15, 20, 30,
   sans limite) et « Offrir du temps » (+5, +10, +15 min).
 - Barème, taille d'une série, plafond par défaut : `src/js/moteur/reglages-jeu.js`.
@@ -211,7 +211,17 @@ anglaise (Royaume-Uni).
 
 ## Espace parents
 
-En bas de « Mon album » : « ⚙️ Espace parents » permet d'effacer toute la
+Un écran à part, ouvert par le bouton discret « ⚙️ Espace parents » tout en
+bas de l'accueil. On y trouve :
+
+- **🔄 Mettre à jour l'appli** : vérifie tout de suite s'il y a une nouvelle
+  version sur GitHub Pages et, si oui, redémarre l'appli (la version installée
+  est affichée au-dessus du bouton). Sans connexion, un message le dit.
+- **🎮 Temps de jeu** : plafond par jour et temps offert (voir plus haut).
+- **🖨️ Impression** : explications.
+- **🗑️ Effacer la progression**.
+
+Effacer remet à zéro toute la
 progression (étoiles, médailles, stickers, dessins et coloriages, niveaux,
 mots déjà vus de « Lis les mots », temps de jeu gagné). Une multiplication est demandée
 pour confirmer, afin qu'un enfant ne puisse pas tout effacer par accident.

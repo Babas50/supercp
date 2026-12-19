@@ -6,7 +6,7 @@
 // lui ajoute le numéro du commit : sw.js change donc à chaque publication, et
 // les appareils téléchargent la nouvelle version tout seuls.
 // Garder cette ligne telle quelle (le workflow la cherche).
-const VERSION = "supercp-v25";
+const VERSION = "supercp-v26";
 
 // Liste des fichiers à garder sur l'appareil.
 const FICHIERS = [

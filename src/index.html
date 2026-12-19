@@ -91,6 +91,9 @@
           </ol>
           <button type="button" class="cest-fait" data-cest-fait>✅ C'est fait, ne plus afficher</button>
         </div>
+
+        <!-- Espace parents : discret, tout en bas de l'accueil -->
+        <button type="button" class="bouton-parents" id="bouton-parents">⚙️ Espace parents</button>
       </section>
 
       <!-- Écran : la récompense « Jeu » (temps gagné, bouton Jouer, réglages parents) -->
@@ -105,29 +108,7 @@
         </div>
         <ul class="bareme" id="bareme" aria-label="Comment gagner du temps de jeu"></ul>
 
-        <!-- Réglages parents : même verrou (multiplication) que l'effacement -->
-        <details class="parents" id="parents-jeu">
-          <summary>⚙️ Réglages parents</summary>
-          <p>Temps de jeu : l'enfant gagne des minutes en faisant des exercices. Le temps non utilisé est gardé. Une multiplication protège ces réglages.</p>
-          <button type="button" id="bouton-regler-temps">🔒 Régler le temps de jeu</button>
-          <div id="confirmation-temps" hidden>
-            <label for="saisie-temps">Pour continuer, combien font <strong id="question-temps"></strong> ?</label>
-            <input id="saisie-temps" type="text" inputmode="numeric" autocomplete="off" />
-            <div class="boutons-parents">
-              <button type="button" class="valider" id="confirmer-temps">Valider</button>
-              <button type="button" id="annuler-temps">Annuler</button>
-            </div>
-          </div>
-          <p id="message-temps" role="status"></p>
-          <div id="reglages-temps" hidden>
-            <p id="etat-temps"></p>
-            <p><strong>Plafond par jour</strong></p>
-            <div class="boutons-parents choix-temps" id="choix-plafond"></div>
-            <p><strong>Offrir du temps</strong></p>
-            <div class="boutons-parents choix-temps" id="choix-offrir"></div>
-            <p class="petit">Le plafond du jour s'applique aussi au temps offert. Le jeu enregistre sa propre progression sur l'appareil.</p>
-          </div>
-        </details>
+        <p class="lien-parents">Réglages du temps de jeu : ⚙️ Espace parents, en bas de l'accueil.</p>
       </section>
 
       <!-- Écran : le jeu dans un cadre intégré, avec le chronomètre -->
@@ -202,13 +183,54 @@
         <div class="galerie" id="galerie"></div>
         <p class="message" id="info-galerie"></p>
 
-        <!-- Espace parents : discret, en bas de l'album -->
-        <details class="parents">
-          <summary>⚙️ Espace parents</summary>
-          <p>Imprimer : le dessin sort sur une feuille A4 en portrait, tourné pour remplir la page. Rien à régler : laisser l'orientation en portrait.</p>
+        <p class="lien-parents">Imprimer, effacer la progression : ⚙️ Espace parents, en bas de l'accueil.</p>
+      </section>
+
+      <!-- Écran : l'espace parents (bouton discret en bas de l'accueil).
+           Chaque action sensible garde son verrou adulte (une multiplication). -->
+      <section id="ecran-parents" hidden>
+        <p class="consigne">⚙️ Espace parents</p>
+
+        <div class="parents">
+          <h2>🔄 Mise à jour</h2>
+            <p>L'appli se met à jour toute seule. Ce bouton vérifie tout de suite s'il y a une nouvelle version et, si oui, redémarre l'appli.</p>
+            <p class="petit" id="version-appli"></p>
+            <button type="button" class="valider" id="bouton-mise-a-jour">🔄 Mettre à jour l'appli</button>
+            <p id="message-mise-a-jour" role="status"></p>
+        </div>
+
+        <div class="parents" id="parents-jeu">
+          <h2>🎮 Temps de jeu</h2>
+          <p>L'enfant gagne des minutes en faisant des exercices. Le temps non utilisé est gardé. Une multiplication protège ces réglages.</p>
+          <button type="button" id="bouton-regler-temps">🔒 Régler le temps de jeu</button>
+          <div id="confirmation-temps" hidden>
+            <label for="saisie-temps">Pour continuer, combien font <strong id="question-temps"></strong> ?</label>
+            <input id="saisie-temps" type="text" inputmode="numeric" autocomplete="off" />
+            <div class="boutons-parents">
+              <button type="button" class="valider" id="confirmer-temps">Valider</button>
+              <button type="button" id="annuler-temps">Annuler</button>
+            </div>
+          </div>
+          <p id="message-temps" role="status"></p>
+          <div id="reglages-temps" hidden>
+            <p id="etat-temps"></p>
+            <p><strong>Plafond par jour</strong></p>
+            <div class="boutons-parents choix-temps" id="choix-plafond"></div>
+            <p><strong>Offrir du temps</strong></p>
+            <div class="boutons-parents choix-temps" id="choix-offrir"></div>
+            <p class="petit">Le plafond du jour s'applique aussi au temps offert. Le jeu enregistre sa propre progression sur l'appareil.</p>
+          </div>
+        </div>
+
+        <div class="parents">
+          <h2>🖨️ Impression</h2>
+          <p>Le dessin sort sur une feuille A4 en portrait, tourné pour remplir la page. Rien à régler : laisser l'orientation en portrait.</p>
           <p>Le dessin vierge s'imprime librement. Un dessin colorié sur l'appareil ne s'imprime qu'après une multiplication à résoudre par un adulte, comme pour l'effacement. C'est une simple dissuasion : le menu Imprimer du navigateur reste accessible.</p>
-          <p>Temps de jeu (plafond par jour, offrir du temps) : dans « 🎮 Jeu », en bas de l'écran.</p>
-          <p>Effacer toute la progression : étoiles, médailles, stickers, dessins, niveaux et temps de jeu gagné. Utile quand l'enfant a tout terminé et veut recommencer.</p>
+        </div>
+
+        <div class="parents">
+          <h2>🗑️ Effacer la progression</h2>
+          <p>Tout remettre à zéro : étoiles, médailles, stickers, dessins, niveaux et temps de jeu gagné. Utile quand l'enfant a tout terminé et veut recommencer.</p>
           <button type="button" class="danger" id="bouton-effacer">Effacer la progression</button>
           <div id="confirmation-effacer" hidden>
             <label for="saisie-effacer">Pour confirmer, combien font <strong id="question-effacer"></strong> ?</label>
@@ -219,7 +241,7 @@
             </div>
           </div>
           <p id="message-effacer" role="status"></p>
-        </details>
+        </div>
       </section>
 
       <!-- Écran : un dessin gagné, à colorier à l'écran ou à imprimer -->
