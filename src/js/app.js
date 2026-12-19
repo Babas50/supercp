@@ -59,7 +59,12 @@ import {
 import { NIVEAUX_LECTURE, MOTS_POUR_DEBLOQUER } from "./donnees/lecture-mots.js";
 import { lire, arreterLecture } from "./voix.js";
 import { sonBravo, sonErreur } from "./son.js";
-import { activerHorsConnexion, preparerInstallation } from "./installation.js";
+import {
+  activerHorsConnexion,
+  preparerInstallation,
+  chercherMiseAJour,
+  versionInstallee,
+} from "./installation.js";
 import { creerCiel } from "./ciel.js";
 import { montrerFond } from "./fonds.js";
 import { creerCadrePouki } from "./jeu-pouki.js";
@@ -1294,7 +1299,6 @@ const verrouEffacement = creerVerrouAdulte({
     afficherBadgeTemps();
     message.textContent = "C'est fait : la progression est remise à zéro.";
     afficherEtoiles();
-    afficherAlbum();
   },
 });
 
@@ -1334,8 +1338,6 @@ function afficherBadgeTemps() {
 function afficherEcranPouki() {
   fermerJeu();
   majEcranPouki();
-  verrouTemps.fermer();
-  $("reglages-temps").hidden = true;
   choisirFond(null);
   afficherEcran("ecran-pouki");
 }
@@ -1441,6 +1443,49 @@ const verrouTemps = creerVerrouAdulte({
   action: () => afficherReglagesTemps(),
 });
 
+// ---------- Espace parents ----------
+// Un écran à part (bouton discret en bas de l'accueil) : mise à jour, temps
+// de jeu, impression, effacement. Les actions sensibles gardent leur verrou.
+
+function afficherEspaceParents() {
+  // Chaque visite repart fermée : verrous et réglages cachés, messages vides.
+  verrouTemps.fermer();
+  verrouEffacement.fermer();
+  $("reglages-temps").hidden = true;
+  $("message-mise-a-jour").textContent = "";
+  $("bouton-mise-a-jour").disabled = false;
+  choisirFond(null);
+  afficherEcran("ecran-parents");
+  versionInstallee().then((version) => {
+    $("version-appli").textContent = version ? `Version installée : ${version}` : "";
+  });
+}
+
+$("bouton-parents").addEventListener("click", afficherEspaceParents);
+
+const MESSAGES_MISE_A_JOUR = {
+  nouvelle: "Nouvelle version trouvée : l'appli redémarre…",
+  "a-jour": "L'appli est déjà à jour.",
+  "hors-ligne": "Pas de connexion internet : réessayez plus tard.",
+  indisponible: "Mise à jour impossible sur ce navigateur. Fermez l'appli et rouvrez-la.",
+};
+
+$("bouton-mise-a-jour").addEventListener("click", async () => {
+  const bouton = $("bouton-mise-a-jour");
+  const message = $("message-mise-a-jour");
+  bouton.disabled = true;
+  message.textContent = "Recherche d'une mise à jour…";
+  const resultat = await chercherMiseAJour();
+  message.textContent = MESSAGES_MISE_A_JOUR[resultat];
+  if (resultat === "nouvelle") {
+    // Le rechargement se fait quand la nouvelle version a pris la main
+    // (rechargerSiNouvelleVersion). Au cas où, on recharge après 10 s.
+    setTimeout(() => window.location.reload(), 10000);
+  } else {
+    bouton.disabled = false;
+  }
+});
+
 $("bouton-regler-temps").addEventListener("click", () => {
   $("reglages-temps").hidden = true;
   verrouTemps.ouvrir();
@@ -1489,10 +1534,12 @@ afficherBadgeTemps();
 // ---------- Installation sur l'appareil ----------
 
 // Nouvelle version publiée : l'appli se recharge toute seule, mais seulement
-// sur l'accueil, pour ne jamais couper un exercice, un dessin ou le jeu.
+// sur l'accueil ou l'espace parents, pour ne jamais couper un exercice, un
+// dessin ou le jeu.
 let nouvelleVersionPrete = false;
 function rechargerSiNouvelleVersion() {
-  if (nouvelleVersionPrete && !$("ecran-accueil").hidden) window.location.reload();
+  if (!nouvelleVersionPrete) return;
+  if (!$("ecran-accueil").hidden || !$("ecran-parents").hidden) window.location.reload();
 }
 activerHorsConnexion({
   surNouvelleVersion: () => {

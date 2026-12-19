@@ -757,6 +757,39 @@ main {
   font-size: 1rem;
 }
 
+.parents h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+#ecran-parents .parents {
+  margin-top: 1rem;
+}
+
+.parents .petit,
+.lien-parents {
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.lien-parents {
+  margin-top: 2rem;
+}
+
+/* Bouton de l'accueil : discret, pour que l'enfant ne s'y attarde pas. */
+.bouton-parents {
+  display: block;
+  margin: 2rem auto 0;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: #f1f2f6;
+  font: inherit;
+  font-size: 1rem;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
 .parents summary {
   cursor: pointer;
   opacity: 0.7;

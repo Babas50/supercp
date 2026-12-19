@@ -102,6 +102,38 @@ export function activerHorsConnexion({ surNouvelleVersion = () => {} } = {}) {
     });
 }
 
+/** Nom de la version rangée sur l'appareil (ex. "v25-a1b2c3d"), ou "" si inconnu. */
+export async function versionInstallee() {
+  try {
+    const noms = await caches.keys();
+    const nom = noms.find((n) => n.startsWith("supercp-"));
+    return nom ? nom.slice("supercp-".length) : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Bouton « Mettre à jour » de l'espace parents : demande tout de suite à
+ * GitHub s'il y a une nouvelle version. Renvoie :
+ * - "nouvelle"     : trouvée ; elle s'installe, puis l'appli se recharge
+ * - "a-jour"       : rien de nouveau
+ * - "hors-ligne"   : pas de connexion (ou GitHub ne répond pas)
+ * - "indisponible" : pas de service worker (navigateur ancien, page en http)
+ */
+export async function chercherMiseAJour() {
+  if (!("serviceWorker" in navigator)) return "indisponible";
+  const enregistrement = await navigator.serviceWorker.getRegistration();
+  if (!enregistrement) return "indisponible";
+  if (navigator.onLine === false) return "hors-ligne";
+  try {
+    await enregistrement.update();
+  } catch {
+    return "hors-ligne";
+  }
+  return enregistrement.installing || enregistrement.waiting ? "nouvelle" : "a-jour";
+}
+
 /**
  * Prépare le bouton "Installer" et les guides.
  * elements : { bouton, guideApple, guideFirefox, boutonsCestFait }
