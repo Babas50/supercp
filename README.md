@@ -15,7 +15,9 @@ Adresse : **https://babas50.github.io/supercp/**
 supercp/
 ├── .github/workflows/
 │   ├── ci.yml                ← vérification automatique sur GitHub
-│   └── deploy.yml            ← publication sur GitHub Pages
+│   ├── deploy.yml            ← publication sur GitHub Pages
+│   └── apk.yml               ← fabrication de l'APK Android
+├── android/                  ← réglages de l'APK Android (voir LISEZMOI.md)
 ├── src/                      ← l'application (ce que voit l'enfant)
 │   ├── index.html            ← la page
 │   ├── styles.css            ← couleurs et mise en page
@@ -200,6 +202,13 @@ avec la flèche retour et la maison habituelles. Il marche sans connexion.
 Si le bouton « Installer » apparaît alors que l'appli est déjà installée
 (le navigateur ne peut pas toujours le savoir), toucher « C'est fait, ne
 plus afficher » sous le guide.
+
+### Appli Android (APK)
+
+Un APK est aussi disponible pour les tablettes Android :
+**https://github.com/Babas50/supercp/releases/latest/download/super-cp.apk**.
+Il ouvre le site en plein écran et se met à jour tout seul avec lui.
+Installation, fabrication et clé de signature : `android/LISEZMOI.md`.
 
 ## Voix
 

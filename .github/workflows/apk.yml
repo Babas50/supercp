@@ -1,0 +1,168 @@
+# Fabrication de l'appli Android (fichier APK) à partir du site GitHub Pages.
+#
+# Principe : l'APK est une « enveloppe » (Trusted Web Activity, outil Bubblewrap
+# de Google). Elle ouvre https://babas50.github.io/supercp/ dans Chrome, en plein
+# écran, sans barre d'adresse. Le contenu reste celui du site : chaque fusion sur
+# main met donc à jour l'appli Android toute seule, sans refaire d'APK.
+# Il ne faut refaire un APK que si on change l'icône, le nom ou les couleurs
+# (fichier android/twa-manifest.json).
+#
+# Quand ce workflow se lance :
+#   - à la main : onglet Actions → « APK Android » → « Run workflow » ;
+#   - quand android/ ou ce fichier changent.
+#
+# Signature : Android exige que chaque APK soit signé avec une clé, et toujours
+# la MÊME clé pour pouvoir installer les mises à jour par-dessus. La clé est
+# rangée dans deux secrets GitHub (chiffrés, illisibles une fois enregistrés) :
+#   ANDROID_KEYSTORE_BASE64  le fichier de clé, converti en texte (base64)
+#   ANDROID_KEYSTORE_PASSWORD  son mot de passe
+# La clé n'est JAMAIS dans le dépôt. Voir android/LISEZMOI.md.
+
+name: APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/apk.yml"
+
+# contents: write sert à publier l'APK dans une « Release » (page de
+# téléchargement publique du dépôt). Rien d'autre n'est modifié.
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Fabriquer l'APK
+    runs-on: ubuntu-latest
+    env:
+      BUILD_TOOLS: "36.1.0" # version exigée par Bubblewrap 1.28
+      BUBBLEWRAP: "@bubblewrap/cli@1.28.1" # version figée : pas de surprise
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      # Bubblewrap exige Java 17 précisément.
+      - name: Installer Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # Le SDK Android est déjà présent sur les machines de GitHub ; on ajoute
+      # juste les « build-tools » de la version attendue par Bubblewrap.
+      - name: Compléter le SDK Android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;${BUILD_TOOLS}" > /dev/null
+          ls "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner"
+          # Bubblewrap cherche sdkmanager dans <SDK>/bin ; sur GitHub, il est
+          # dans <SDK>/cmdline-tools/latest/bin. Un raccourci suffit.
+          [ -e "$ANDROID_HOME/bin" ] || ln -s "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/bin"
+
+      # Sans ce fichier, Bubblewrap pose des questions (installer Java ? le SDK ?)
+      # et resterait bloqué, puisque personne ne peut répondre sur GitHub.
+      - name: Configurer Bubblewrap
+        run: |
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          cat ~/.bubblewrap/config.json
+
+      # Récupère la clé depuis les secrets. Sur main, l'absence de clé est une
+      # erreur (un APK signé avec une autre clé ne pourrait pas mettre à jour
+      # l'appli installée). Sur une autre branche, on fabrique une clé jetable
+      # pour vérifier que tout fonctionne : cet APK-là est un simple essai.
+      - name: Préparer la clé de signature
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android.keystore
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "CLE_DEFINITIVE=oui" >> "$GITHUB_ENV"
+            echo "Clé de signature définitive trouvée dans les secrets."
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD absents. Voir android/LISEZMOI.md."
+            exit 1
+          else
+            PW="essai-$(openssl rand -hex 12)"
+            echo "::add-mask::$PW"
+            keytool -genkeypair -keystore android.keystore -storetype PKCS12 \
+              -alias supercp -keyalg RSA -keysize 2048 -validity 365 \
+              -storepass "$PW" -keypass "$PW" -dname "CN=Essai Super CP"
+            echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "BUBBLEWRAP_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "CLE_DEFINITIVE=non" >> "$GITHUB_ENV"
+            echo "::warning::Pas de clé dans les secrets : APK d'ESSAI signé avec une clé jetable."
+          fi
+
+      # Numéro de version : Android n'installe une mise à jour que si son
+      # numéro est plus grand. On prend le numéro d'exécution du workflow,
+      # qui augmente à chaque fois.
+      - name: Numéro de version
+        working-directory: android
+        run: |
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("twa-manifest.json", "utf8"));
+            m.appVersionCode = Number(process.env.GITHUB_RUN_NUMBER);
+            m.appVersionName = "1." + process.env.GITHUB_RUN_NUMBER;
+            fs.writeFileSync("twa-manifest.json", JSON.stringify(m, null, 2) + "\n");
+          '
+          grep -E '"appVersion(Name|Code)"' twa-manifest.json
+
+      # « update » fabrique le projet Android (code Java, icônes téléchargées
+      # depuis le site) à partir de twa-manifest.json ; « build » le compile et
+      # le signe. --skipPwaValidation : évite un appel à un service Google
+      # d'analyse de site, inutile ici.
+      - name: Fabriquer et signer l'APK
+        working-directory: android
+        run: |
+          npx --yes "$BUBBLEWRAP" update --skipVersionUpgrade
+          npx --yes "$BUBBLEWRAP" build --skipPwaValidation
+          mv app-release-signed.apk super-cp.apk
+          ls -la super-cp.apk
+
+      # Empreinte de la clé : sert au fichier assetlinks.json qui retire la
+      # barre d'adresse (voir android/LISEZMOI.md).
+      - name: Empreinte de la clé
+        working-directory: android
+        run: |
+          EMPREINTE=$(keytool -list -v -keystore android.keystore -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" -alias supercp | sed -n 's/.*SHA256: //p')
+          echo "Empreinte SHA-256 : $EMPREINTE"
+          echo "EMPREINTE=$EMPREINTE" >> "$GITHUB_ENV"
+          rm -f android.keystore
+
+      - name: Mettre l'APK de côté (artefact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: super-cp-apk${{ env.CLE_DEFINITIVE == 'non' && '-ESSAI' || '' }}
+          path: android/super-cp.apk
+          retention-days: 30
+
+      # Publication publique, seulement depuis main avec la vraie clé.
+      # Lien permanent vers le dernier APK :
+      # https://github.com/Babas50/supercp/releases/latest/download/super-cp.apk
+      - name: Publier dans une Release
+        if: github.ref == 'refs/heads/main' && env.CLE_DEFINITIVE == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" android/super-cp.apk \
+            --target "$GITHUB_SHA" --latest \
+            --title "Super CP pour Android (version 1.${GITHUB_RUN_NUMBER})" \
+            --notes "APK à installer sur tablette ou téléphone Android. Mode d'emploi : android/LISEZMOI.md. Empreinte SHA-256 de la clé : ${EMPREINTE}"

@@ -19,3 +19,10 @@ desktop.ini
 # Fichiers de secrets ou de configuration locale : à ne JAMAIS publier
 .env
 .env.*
+
+# Clé de signature Android et APK fabriqués : jamais dans le dépôt
+# (la clé est rangée dans les secrets GitHub, voir android/LISEZMOI.md)
+*.keystore
+*.jks
+*.apk
+*.aab
