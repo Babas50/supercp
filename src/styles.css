@@ -776,17 +776,20 @@ main {
   margin-top: 2rem;
 }
 
-/* Bouton de l'accueil : discret, pour que l'enfant ne s'y attarde pas. */
+/* Bouton de l'accueil : bien visible pour l'adulte, mais sobre (pas une
+   tuile colorée) pour ne pas attirer l'enfant. */
 .bouton-parents {
   display: block;
   margin: 2rem auto 0;
-  padding: 0.5rem 1rem;
-  border: none;
+  padding: 0.75rem 1.5rem;
+  border: 2px solid #636e72;
   border-radius: 0.75rem;
-  background: #f1f2f6;
+  background: white;
+  color: #2d3436;
   font: inherit;
-  font-size: 1rem;
-  opacity: 0.7;
+  font-size: 1.15rem;
+  font-weight: 600;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
   cursor: pointer;
 }
 
