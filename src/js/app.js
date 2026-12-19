@@ -63,6 +63,7 @@ import { activerHorsConnexion, preparerInstallation } from "./installation.js";
 import { creerCiel } from "./ciel.js";
 import { montrerFond } from "./fonds.js";
 import { creerCadrePouki } from "./jeu-pouki.js";
+import { entrerPleinEcran, sortirPleinEcran } from "./plein-ecran.js";
 import {
   charger as chargerTempsJeu,
   sauvegarder as sauvegarderTempsJeu,
@@ -245,9 +246,17 @@ $("bouton-accueil").addEventListener("click", retourAccueil);
 // Si on n'est pas encore à l'accueil, afficherEcran remet une étape dans
 // l'historique (etapeHistorique vient de passer à false), pour que le geste
 // suivant fonctionne aussi.
+// Pendant le jeu Pouki, le « retour » du téléphone ne fait rien (au plus,
+// il quitte le plein écran) : un appui par accident ne coupe pas la partie.
+// Pour sortir : la flèche ou la maison de l'en-tête, ou la porte du jeu.
 window.addEventListener("popstate", () => {
   etapeHistorique = false;
   if (!$("ecran-accueil").hidden) return;
+  if (cadrePouki.ouvert()) {
+    history.pushState({ supercp: "activite" }, "");
+    etapeHistorique = true;
+    return;
+  }
   retourArriere();
 });
 
@@ -1296,6 +1305,9 @@ $("bouton-effacer").addEventListener("click", () => verrouEffacement.ouvrir());
 const cadrePouki = creerCadrePouki($("cadre-jeu"), {
   // Porte rose du jeu : on revient à l'écran Jeu, le temps restant est gardé.
   surQuitter: () => afficherEcranPouki(),
+  // Plein écran quitté pendant la partie (geste « retour » d'Android) :
+  // il revient au premier appui dans le jeu.
+  surToucher: () => entrerPleinEcran(document),
 });
 let chrono = null; // décompte en cours (setInterval)
 let dernierTop = 0; // moment du dernier décompte
@@ -1359,6 +1371,8 @@ function jouer() {
     afficherEcranPouki();
     return;
   }
+  // En premier : le navigateur n'accepte le plein écran que pendant l'appui.
+  entrerPleinEcran(document);
   arreterLecture();
   afficherEcran("ecran-pouki-jeu");
   document.body.classList.add("jeu-actif");
@@ -1393,6 +1407,7 @@ function fermerJeu() {
   chrono = null;
   cadrePouki.fermer();
   document.body.classList.remove("jeu-actif");
+  sortirPleinEcran(document);
 }
 
 function finDuJeu() {

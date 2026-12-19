@@ -4,7 +4,7 @@
 
 // IMPORTANT : changez ce numéro à chaque mise à jour de l'appli,
 // sinon les appareils garderont l'ancienne version en mémoire.
-const VERSION = "supercp-v24";
+const VERSION = "supercp-v25";
 
 // Liste des fichiers à garder sur l'appareil.
 const FICHIERS = [
@@ -41,6 +41,7 @@ const FICHIERS = [
   "./js/donnees/dessins.js",
   "./js/donnees/puzzle.js",
   "./js/jeu-pouki.js",
+  "./js/plein-ecran.js",
   "./js/moteur/temps-jeu.js",
   "./js/moteur/reglages-jeu.js",
   // Le jeu Pouki (copie, voir jeux/pouki/LISEZMOI.md)

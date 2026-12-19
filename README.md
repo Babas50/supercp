@@ -169,6 +169,10 @@ avec la flèche retour et la maison habituelles. Il marche sans connexion.
 - Pendant le jeu, un **chronomètre** décompte (seulement quand l'appli est à
   l'écran). À zéro, le jeu se ferme et un écran invite à revenir aux exercices.
   Retour, maison ou porte rose du jeu : le jeu se ferme, le temps restant est gardé.
+- **Plein écran** pendant le jeu (Android, PC, iPad ; pas sur iPhone) : la barre
+  du bas de la tablette est cachée, l'en-tête et le chronomètre restent visibles.
+  Le geste « retour » du téléphone ne ferme pas le jeu (au plus, il quitte le
+  plein écran, qui revient au premier appui dans le jeu). `src/js/plein-ecran.js`.
 - **Réglages parents** (en bas de l'écran Jeu, même multiplication que
   l'effacement) : plafond par jour (10 min par défaut, ou 5, 15, 20, 30,
   sans limite) et « Offrir du temps » (+5, +10, +15 min).
@@ -182,7 +186,8 @@ avec la flèche retour et la maison habituelles. Il marche sans connexion.
 - En haut à gauche de chaque écran (sauf l'accueil) : la **flèche retour**
   revient à l'écran d'avant, la **maison** 🏠 revient à l'accueil.
   Partie en cours → choix du niveau → accueil ; dessin → album → accueil.
-- Le geste ou bouton « retour » du téléphone fait la même chose que la flèche.
+- Le geste ou bouton « retour » du téléphone fait la même chose que la flèche,
+  sauf pendant le jeu Pouki (contre les appuis par accident).
 - L'en-tête reste collé en haut quand on fait défiler (album, longues pages).
 
 ## Installer l'appli

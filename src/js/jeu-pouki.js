@@ -9,8 +9,10 @@ export const ADRESSE_JEU = "jeux/pouki/index.html?temps=0&parent=0";
 /**
  * conteneur : l'élément qui reçoit le cadre.
  * surQuitter : appelé quand l'enfant quitte le jeu avec la porte rose du jeu.
+ * surToucher : appelé à chaque fois que l'enfant lève le doigt dans le jeu
+ *   (sert à remettre le plein écran, voir plein-ecran.js).
  */
-export function creerCadrePouki(conteneur, { surQuitter }) {
+export function creerCadrePouki(conteneur, { surQuitter, surToucher = () => {} }) {
   let cadre = null;
 
   window.addEventListener("message", (evenement) => {
@@ -28,13 +30,20 @@ export function creerCadrePouki(conteneur, { surQuitter }) {
       cadre = document.createElement("iframe");
       cadre.src = ADRESSE_JEU;
       cadre.title = "Jeu Pouki le petit dragon";
-      // Pas de plein écran : le chronomètre de Super CP doit rester visible.
+      // Pas de plein écran pour le cadre seul : c'est toute la page Super CP
+      // qui passe en plein écran (voir plein-ecran.js), chronomètre compris.
       cadre.allow = "autoplay; gamepad";
       cadre.addEventListener("load", () => {
         // Même adresse que Super CP : on peut cacher le bouton plein écran du jeu
         // (il ne marcherait pas dans le cadre) et donner le clavier au jeu.
         try {
           cadre.contentDocument.getElementById("fullscreen")?.remove();
+          // touchend : un appui qui autorise le navigateur à repasser en plein
+          // écran (un appui dans le cadre compte aussi pour la page Super CP).
+          cadre.contentDocument.addEventListener("touchend", () => surToucher(), {
+            capture: true,
+            passive: true,
+          });
         } catch {
           // Accès refusé (ne devrait pas arriver) : le bouton reste, sans effet.
         }
