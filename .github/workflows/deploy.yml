@@ -44,6 +44,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # Mise à jour automatique des appareils : on ajoute le numéro du commit
+      # à VERSION dans sw.js (supercp-v25 -> supercp-v25-a1b2c3d). sw.js change
+      # donc à chaque publication ; les tablettes et téléphones le voient et
+      # téléchargent la nouvelle version. Échoue si la ligne n'est pas trouvée.
+      - name: Numéro de version unique
+        run: |
+          sed -i -E "s/^const VERSION = \"([^\"]+)\";/const VERSION = \"\1-${GITHUB_SHA::7}\";/" src/sw.js
+          grep -E "^const VERSION = \"[^\"]+-${GITHUB_SHA::7}\";" src/sw.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -96,3 +96,11 @@ test("le bon guide selon l'appareil", () => {
   assert.equal(modeInstallation({ userAgent: UA.androidChrome }), "invite");
   assert.equal(modeInstallation({ userAgent: UA.windowsEdge }), "invite");
 });
+
+test("la ligne VERSION de sw.js a la forme que la publication complète", () => {
+  // Voir .github/workflows/deploy.yml : il ajoute le numéro du commit à VERSION.
+  const code = readFileSync(join(SRC, "sw.js"), "utf8");
+  assert.match(code, /^const VERSION = "[^"]+";$/m);
+  const workflow = readFileSync(join(SRC, "..", ".github", "workflows", "deploy.yml"), "utf8");
+  assert.ok(workflow.includes("GITHUB_SHA::7"), "deploy.yml doit compléter VERSION");
+});

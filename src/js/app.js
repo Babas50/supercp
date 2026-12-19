@@ -63,6 +63,7 @@ import { activerHorsConnexion, preparerInstallation } from "./installation.js";
 import { creerCiel } from "./ciel.js";
 import { montrerFond } from "./fonds.js";
 import { creerCadrePouki } from "./jeu-pouki.js";
+import { entrerPleinEcran, sortirPleinEcran } from "./plein-ecran.js";
 import {
   charger as chargerTempsJeu,
   sauvegarder as sauvegarderTempsJeu,
@@ -196,6 +197,9 @@ function afficherEcran(id) {
     history.pushState({ supercp: "activite" }, "");
     etapeHistorique = true;
   }
+  // Retour à l'accueil avec une nouvelle version en attente : on recharge,
+  // après le « retour » dans l'historique que fait retourAccueil.
+  if (surAccueil) setTimeout(rechargerSiNouvelleVersion, 300);
 }
 
 // Arrête ce qui tourne encore dans une partie : délai, ciel, voix.
@@ -245,9 +249,17 @@ $("bouton-accueil").addEventListener("click", retourAccueil);
 // Si on n'est pas encore à l'accueil, afficherEcran remet une étape dans
 // l'historique (etapeHistorique vient de passer à false), pour que le geste
 // suivant fonctionne aussi.
+// Pendant le jeu Pouki, le « retour » du téléphone ne fait rien (au plus,
+// il quitte le plein écran) : un appui par accident ne coupe pas la partie.
+// Pour sortir : la flèche ou la maison de l'en-tête, ou la porte du jeu.
 window.addEventListener("popstate", () => {
   etapeHistorique = false;
   if (!$("ecran-accueil").hidden) return;
+  if (cadrePouki.ouvert()) {
+    history.pushState({ supercp: "activite" }, "");
+    etapeHistorique = true;
+    return;
+  }
   retourArriere();
 });
 
@@ -1296,6 +1308,9 @@ $("bouton-effacer").addEventListener("click", () => verrouEffacement.ouvrir());
 const cadrePouki = creerCadrePouki($("cadre-jeu"), {
   // Porte rose du jeu : on revient à l'écran Jeu, le temps restant est gardé.
   surQuitter: () => afficherEcranPouki(),
+  // Plein écran quitté pendant la partie (geste « retour » d'Android) :
+  // il revient au premier appui dans le jeu.
+  surToucher: () => entrerPleinEcran(document),
 });
 let chrono = null; // décompte en cours (setInterval)
 let dernierTop = 0; // moment du dernier décompte
@@ -1359,6 +1374,8 @@ function jouer() {
     afficherEcranPouki();
     return;
   }
+  // En premier : le navigateur n'accepte le plein écran que pendant l'appui.
+  entrerPleinEcran(document);
   arreterLecture();
   afficherEcran("ecran-pouki-jeu");
   document.body.classList.add("jeu-actif");
@@ -1393,6 +1410,7 @@ function fermerJeu() {
   chrono = null;
   cadrePouki.fermer();
   document.body.classList.remove("jeu-actif");
+  sortirPleinEcran(document);
 }
 
 function finDuJeu() {
@@ -1470,7 +1488,18 @@ afficherBadgeTemps();
 
 // ---------- Installation sur l'appareil ----------
 
-activerHorsConnexion();
+// Nouvelle version publiée : l'appli se recharge toute seule, mais seulement
+// sur l'accueil, pour ne jamais couper un exercice, un dessin ou le jeu.
+let nouvelleVersionPrete = false;
+function rechargerSiNouvelleVersion() {
+  if (nouvelleVersionPrete && !$("ecran-accueil").hidden) window.location.reload();
+}
+activerHorsConnexion({
+  surNouvelleVersion: () => {
+    nouvelleVersionPrete = true;
+    rechargerSiNouvelleVersion();
+  },
+});
 preparerInstallation({
   bouton: $("bouton-installer"),
   guideApple: $("guide-apple"),
